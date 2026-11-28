@@ -10,3 +10,5 @@ FacialRecognition/.venv/
 # Bytecode de Python (los .pyc viejos siguen versionados; ver TODO.md)
 __pycache__/
 *.py[cod]
+
+FacialRecognition/.env
