@@ -127,6 +127,7 @@ public class GlobalExceptionHandler {
             case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case DEADLINE_EXCEEDED -> HttpStatus.GATEWAY_TIMEOUT;
             case FAILED_PRECONDITION -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case RESOURCE_EXHAUSTED -> HttpStatus.CONTENT_TOO_LARGE;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
         return build(status,exception.getStatus().getDescription(),request, List.of());

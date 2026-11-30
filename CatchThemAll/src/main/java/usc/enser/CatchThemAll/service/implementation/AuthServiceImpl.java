@@ -63,8 +63,10 @@ public class AuthServiceImpl implements IAuthService {
 
         Authentication authentication;
         try {
+            // `register` recorta el nombre antes de guardarlo; el login hace lo
+            // mismo para que re-introducir el texto con espacios extra no dé 401.
             authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.name(), request.password()));
+                    new UsernamePasswordAuthenticationToken(request.name().trim(), request.password()));
         } catch (AuthenticationException e) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid credentials");
         }
@@ -120,8 +122,8 @@ public class AuthServiceImpl implements IAuthService {
         RefreshToken token = refreshTokenRepository
                 .findByToken(hashedToken)
                 .orElseThrow(() -> new ApiException(
-                        HttpStatus.UNAUTHORIZED,
-                        "Invalid refresh token"
+                        HttpStatus.NOT_FOUND,
+                        "Refresh token not found or already used"
                 ));
 
         if (refreshTokenService.isExpired(token)) {
@@ -134,12 +136,19 @@ public class AuthServiceImpl implements IAuthService {
             );
         }
 
-        // Guardamos el usuario antes de eliminar el token
+        // Guardamos el usuario antes de rotar el token
         User user = token.getUser();
 
-        // Rotación del refresh token
-        refreshTokenRepository.delete(token);
-        refreshTokenRepository.flush();
+        // Rotación atómica: el borrado por hash solo elimina la fila si sigue
+        // presente. Dos refrescos concurrentes con el mismo token hacen un solo
+        // borrado efectivo; el perdedor ve 0 filas y recibe 404 en lugar de
+        // fabricar dos pares de tokens desde uno.
+        if (refreshTokenRepository.deleteByToken(hashedToken) == 0) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "Refresh token not found or already used"
+            );
+        }
 
         RefreshTokenResult result =
                 refreshTokenService.create(user.getUserId());

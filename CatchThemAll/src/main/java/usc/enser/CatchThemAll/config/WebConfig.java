@@ -31,7 +31,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(rateLimitingInterceptor)
-                .addPathPatterns("/**")// Aplícase a todos os endpoints da API
-                .excludePathPatterns("/api/public/**");   // (Opcional) Rutas excluídas
+                .addPathPatterns("/**");
     }
 }

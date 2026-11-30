@@ -117,22 +117,20 @@ public class CaptureController {
     @Operation(
             operationId = "createFamousFace",
             summary = "Registrar el rostro de un famoso",
+            security = @SecurityRequirement(name = "bearerAuth"),
             description = """
                     Carga una foto al servicio de reconocimiento facial para guardar el embedding del
                     famoso indicado. Es una operacion de carga de datos: no crea una captura, solo la
                     muestra de referencia que despues usan las identificaciones.
 
-                    El cuerpo es `multipart/form-data` con dos partes: `image` (archivo) y `data`
-                    (texto con el nombre del famoso). El parte de texto se llama `data` aunque no
-                    contenga JSON; en `identify` el equivalente se llama `name`.
+                    El cuerpo es `multipart/form-data` con dos partes: `image` (archivo) y `name`
+                    (texto con el nombre del famoso).
 
-                    No exige autenticacion.
+                    Exige autenticacion: cualquiera con cuenta puede registrar muestras, asi que la
+                    operacion esta limitada por usuario (`429` con `Retry-After`).
 
                     La respuesta es asincronica y devuelve `201 Created` sin cuerpo cuando el servicio
                     gRPC confirma la creacion.
-
-                    > Un `data` vacio termina en `500` en lugar de `400`. Ver `TODO.md` en la raiz del
-                    > repositorio.
                     """)
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Rostro registrado"),
@@ -144,14 +142,21 @@ public class CaptureController {
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "422", description = "La imagen no se pudo decodificar",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
-            @ApiResponse(responseCode = "500", description = "El parte `data` esta vacio",
+            @ApiResponse(responseCode = "422", description = "La imagen no se pudo decodificar",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "429", description = "Demasiadas cargas de muestras; esperar el `Retry-After`",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "500", description = "Error inesperado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "503", description = "El servicio de reconocimiento no esta disponible",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "504", description = "El servicio de reconocimiento no respondio a tiempo",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "401", description = "Falta el token de acceso",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @RateLimited(capacity = 600, duration = 1, unit = ChronoUnit.HOURS)
     public CompletableFuture<ResponseEntity<Void>> create(
             @RequestPart("image") MultipartFile image,
             @RequestPart(value = "name") @NotBlank @NotNull String name) throws IOException {

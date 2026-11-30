@@ -9,580 +9,356 @@ degradado en condiciones normales; `baja` es deuda, ruido o riesgo acotado.
 
 Cuando se resuelva un punto que cambia la API hay que regenerar `docs/openapi.json` con
 `./mvnw verify` (ver `README.md`) y revisar si cambia el alcance de los endpoints en
-`config/OpenApiConfig.java`. Los arreglos van en una rama aparte de errores lógicos.
+`config/OpenApiConfig.java`.
 
-Última revisión: escaneo completo del repositorio. Se quitaron cinco puntos de la versión anterior
-porque ya están resueltos: `PUT`/`PATCH /users/me` con el `id` irresoluble, el `500` por rechazo de
-propiedad en los endpoints de amistad, el `500` al agregarte a vos mismo como amigo, la acumulación de
-refresh tokens en cada login y el TTL de 24 h de `GET /famous` (la configuración vigente es de 5
-minutos: el `PT24H` es solo el default del `@Value`).
+Última revisión: ronda de arreglos de bloqueantes, regresiones del commit de circuit breaker/cuotas y
+seguridad. Resumen de lo que ya está resuelto y salió de este registro:
 
-## 1. Seguridad y sesión
+- La API exige autenticación de verdad (reglas por ruta en `SecurityConfig`; los endpoints protegidos
+  devuelven `401` con `ErrorDTO` sin token), `POST /captures/create` exige token y tiene cuota, y la
+  cuota agrupa por usuario autenticado y no por IP del proxy.
+- El frontend consume el contrato real de `GET /famous` (`{content, page}`), la baja de cuenta llama
+  a `DELETE /users/me` y el build de producción compila.
+- `run.sh` y `cargar_fotos.sh` mandan el parte `name`, operan contra la misma Supabase que los
+  servicios (no contra el Postgres local), cargan las credenciales desde `FacialRecognition/.env`
+  y la carga de muestras usa una cuenta interna `seed` (ver `README.md`).
+- Los `@CacheEvict` invalidan de verdad (`allEntries = true`), la caché de famosos distingue
+  `page`/`size`, el circuit breaker ya no aplasta los errores de negocio a `503` ni abre con fotos sin
+  coincidencia, el puntaje solo se suma con la primera captura de cada famoso, la JPA de los
+  callbacks corre en el pool acotado y no en el hilo de gRPC, la rotación del refresh token es
+  atómica (reuso → `404`), `RESOURCE_EXHAUSTED` responde `413`, el actuator expone solo `health` sin
+  detalles y el TRACE de SQL salió del perfil por defecto.
 
-### 1.1 `alta` — El filtro de seguridad deja pasar todas las peticiones
+Además, la historia de git se reescribió para purgar `FacialRecognition/.env` (que llegó a subirse
+con credenciales reales): cualquier referencia a SHA de commits anteriores a esa purga es obsoleta.
+El `.env` está ignorado y existe `FacialRecognition/.env.example`.
 
-`SecurityConfig.java:53,56` deshabilita `csrf` y deja `.anyRequest().permitAll()`. Está así a
-propósito para facilitar las pruebas en desarrollo y se va a cambiar en las versiones finales.
+## 0. Decisiones aceptadas (a propósito)
 
-Estado en la documentación: `bearerAuth` está declarado y las operaciones que resuelven el usuario
-autenticado lo marcan como requerido (`GET /users/me`, `PUT`/`PATCH /users/me`, `POST` y `DELETE` de
-`/users/{id}/friends`, `POST /captures/{id}/identify`, `GET /captures/me` y
-`GET /captures/me/{captureId}`), pero el servidor no rechaza una petición sin token en las que no
-tocan al usuario autenticado.
+No son pendientes: son decisiones tomadas para el alcance académico del proyecto, registradas con su
+riesgo por si el alcance cambia.
 
-### 1.2 `alta` — Secreto JWT con default público
+### 0.1 — Secreto JWT con default en el repositorio
 
-`application.properties:21` define `security.jwt.secret=${JWT_SECRET:dev-only-secret-change-me-...}`.
-Si `JWT_SECRET` no está definido, la aplicación arranca en cualquier entorno firmando HS256 con un
-secreto que está en el repositorio, así que cualquiera puede fabricar tokens válidos.
+`application.properties:23` define
+`security.jwt.secret=${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}`. Sin `JWT_SECRET`
+la aplicación arranca firmando con un secreto público. Si algún día se despliega de verdad, lo
+primero es exigir la variable y fallar al arrancar si falta.
 
-Qué falta: exigir la variable y fallar al arrancar cuando falta, en lugar de caer a un default.
+### 0.2 — Swagger y OpenAPI abiertos
 
-### 1.3 `alta` — `DELETE /users/me` rompe la clave foránea de los refresh tokens
+`springdoc` y `swagger-ui` quedan habilitados sin condición de perfil (y `SecurityConfig` permite el
+acceso anónimo a `/v3/api-docs/**` y `/swagger-ui/**`), a propósito para el proyecto académico.
 
-`User.refreshToken` es `@OneToMany(mappedBy = "user")` sin `cascade` (`User.java:60-61`) y
-`UserServiceImpl.delete` borra el usuario y sus amistades pero nunca sus `RefreshToken`
-(`UserServiceImpl.java:128-137`). Como `RefreshToken.user` es `@JoinColumn(nullable = false)`
-(`RefreshToken.java:29-31`), cualquier usuario que se haya logueado al menos una vez recibe un `500`
-al borrar su cuenta.
+### 0.3 — Tokens en `localStorage` y logout sin revocación
 
-Qué falta: `cascade = REMOVE` en la colección o borrado explícito de los tokens antes del usuario.
+El frontend guarda el par JWT + refresh en `localStorage` (`Frontend/src/api/tokens.ts`) y el logout
+solo borra el almacenamiento local: no hay endpoint de revocación, así que el refresh token sigue
+válido hasta 24 h. Un XSS se lleva el par completo; asumido.
 
-### 1.4 `alta` — Los tokens del frontend viven en `localStorage`
+## 1. Backend Java (API REST)
 
-`Frontend/src/api/tokens.ts:6,39-43` guarda JWT y refresh token en `localStorage` bajo
-`catchthemall.tokens`. Cualquier XSS se lleva el par completo, y el refresh dura 24 horas.
+### 1.1 `media` — gRPC en texto plano y canal configurado que se ignora
 
-Qué falta: decidir el modelo (memoria + cookie `httpOnly`, o al menos CSP y TTL corto) y documentar
-el riesgo asumido.
+`CatchThemAllApplication.java:9` fija `@ImportGrpcClients(types = ...)` sin `target`, así que el canal
+resuelto es el virtual `default` y la propiedad
+`spring.grpc.client.channels.user-service.address` (`application.properties:15`) nunca se usa: la
+dirección funciona por coincidencia con el fallback `static://localhost:9090`. `secure=false`
+(`application.properties:17`) deja el canal sin TLS.
 
-### 1.5 `alta` — Credenciales de base de datos hardcodeadas en el servicio Python
+Qué falta: cablear el canal nombrado (o el `target` desde `@Value`) y habilitar TLS fuera de
+desarrollo.
 
-`FacialRecognition/src/capture_service/server.py:14-20` conecta con
-`database="catchthemall", user="usuario", password="password123", host="localhost", port="7777"`
-como literales. Además del secreto en el código, el servicio no arranca en ningún entorno distinto al
-de desarrollo local.
+### 1.2 `media` — Capturas sin unicidad `(userId, famousId)`
 
-Qué falta: leer `DATABASE_URL` o variables separadas con defaults de desarrollo.
+`Captures` no declara ninguna restricción única y `identify` persiste una fila por identificación,
+así que se acumulan capturas repetidas del mismo famoso por el mismo usuario. El puntaje ya solo se
+suma con la primera captura (`ScoreServiceImpl.finishFuture`), pero el historial y los conteos
+siguen inflándose.
 
-### 1.6 `media` — gRPC en texto plano y canal configurado que se ignora
+Qué falta: restricción única `(userId, famousId)` (o semántica explícita de repetición) y decidir qué
+hace `identify` con una repetición.
 
-`CatchThemAllApplication.java:9-12` fija `@ImportGrpcClients(target = "localhost:9090")`, así que la
-propiedad `spring.grpc.client.channels.user-service.address` de `application.properties:13` nunca se
-usa y la dirección no es configurable. `secure=false` (`application.properties:15`) deja el canal sin
-TLS.
+### 1.3 `media` — El umbral de similitud no está definido como regla de negocio
 
-Qué falta: usar el canal nombrado (o `@Value` en el target) y habilitar TLS fuera de desarrollo.
+La constante y el guard de `CaptureServiceImpl` quedaron comentados (ex
+`CAPTURE_SIMILARITY_THRESHOLD = 0.8`), así que Java persiste cualquier identificación aceptada,
+mientras el servicio Python usa `0.7` para aceptar y `0.85` para insertar muestras automáticamente.
+La misma "similitud" decide distinto según la capa, y el auto-aprendizaje de muestras no está
+documentado en `proto/capture.proto` ni en el README.
 
-### 1.7 `media` — El refresh token es el SHA-256 de un JWT que se descarta
+Qué falta: una sola capa decide (o constantes nombradas compartidas), decidir si el umbral de Java
+existía por algo, y documentar (o desactivar) la inserción automática de Python.
 
-`RefreshTokenService.create` construye un JWT con `jti`, lo hashea y guarda el hash
-(`RefreshTokenService.java:44-65`), pero `AuthServiceImpl` devuelve `refreshToken.getToken()`, o sea
-**el hash**, como token opaco (`AuthServiceImpl.java:80-81,105-106`). Consecuencias: el hash es a la
-vez verificador almacenado y credencial del cliente, así que hashearlo no protege de nada si se filtra
-la base; el `jti` del JWT descartado no sirve para revocar; y el ejemplo de `RefreshRequest.java:24`
-sugiere un UUID cuando el valor real es un hex de 64 caracteres.
+### 1.4 `media` — `create` no valida la imagen vacía en el servicio
 
-Qué falta: decidir el diseño (secreto aleatorio opaco + hash guardado, o JWT verificable) y alinear el
-ejemplo y la descripción de `RefreshRequest`.
+`CaptureController.create` sí rechaza una imagen vacía, pero `CaptureServiceImpl.create` llama a
+`image.getBytes()` sin guardas (a diferencia de `identify`). Cualquier otro llamador del servicio
+rompe con `NullPointerException` o persiste una muestra vacía.
 
-### 1.8 `media` — `DELETE /users/{id}` no verifica el dueño del perfil
+### 1.5 `media` — El email único es sensible a mayúsculas en la base
 
-A diferencia de `PUT`, `PATCH` y `DELETE /users/{id}/friends/{friendId}`, el borrado de cuenta no
-compara el path con el usuario del token: cualquiera puede eliminar la cuenta de otro
-(`UserController.java:234-236`, ya ni siquiera declara el `{id}`).
+`AuthServiceImpl.register` normaliza a minúsculas antes de `existsByEmail` y `User.email` es
+`unique = true`, pero en Postgres la unicidad distingue mayúsculas. Si en algún momento se escribe
+sin normalizar, `Ada@x` y `ada@x` conviven.
 
-Qué falta: moverlo a `DELETE /users/me` o validar la propiedad como en las amistades.
+Sin confirmar: depende de la colación y del índice reales; se confirma consultando el esquema en
+Supabase.
 
-### 1.9 `media` — Swagger y OpenAPI siempre expuestos
+### 1.6 `media` — N+1 y agregados globales por cada lectura
 
-`application.properties:37-41` deja `springdoc.api-docs.enabled=true`,
-`swagger-ui.enabled=true` y `try-it-out-enabled=true` sin condición de perfil. En producción eso
-publica el mapa completo de la API y permite ejecutar peticiones desde el navegador.
+`UserServiceImpl.toResponse` calcula `captureCount` y `friendIds` con consultas por usuario, así que
+cada listado dispara una consulta por elemento. En famosos, `FamousServiceImpl.withStatistics`
+llama a `findCaptureStatisticsForAll()` (el agregado de la tabla completa) en cada *miss* de caché.
 
-Qué falta: habilitarlo solo en el perfil de desarrollo (`@Profile` o propiedades por entorno).
+Qué falta: `@EntityGraph`/`fetch join`, proyecciones de conteo o contadores mantenidos.
 
-### 1.10 `media` — Sin CORS ni límite de intentos
+### 1.7 `media` — Sin CORS
 
-No hay `CorsConfigurationSource` en `SecurityConfig` ni dependencia de rate limiting en `pom.xml`, y
-`/auth/login` acepta intentos sin cota. `Frontend/vite.config.ts:6-7` lo asume explícitamente ("La API
-no define CORS, así que el navegador nunca llama a otro origen").
+No hay `CorsConfigurationSource` en `SecurityConfig`. En desarrollo no hace falta (el proxy de Vite
+mismo origen), pero un despliegue con frontend y API en orígenes distintos queda bloqueado por el
+navegador. (El límite de intentos de la versión anterior ya existe: `@RateLimited` + interceptor.)
 
-Sin confirmar: hace falta saber si el despliegue prevé un gateway que lo compense.
+Qué falta: decidir si el despliegue siempre vive en el mismo origen; si no, CORS explícito.
 
-### 1.11 `media` — El servicio Python no limita el tamaño de las imágenes
+### 1.8 `baja` — `ShallowEtagHeaderFilter` recalcula el ETag sobre respuestas cacheadas y asíncronas
 
-`FacialRecognition/src/capture_service/service.py:6-19` decodifica el `bytes` recibido con
-`np.frombuffer` + `cv2.imdecode` sin comprobar cantidad de bytes, dimensiones ni píxeles totales, y
-`server.py:30-39` crea el servidor gRPC sin `max_receive_message_length`. Una imagen comprimida muy
-grande agota la memoria del proceso.
+`HttpCacheConfig` envuelve todas las respuestas, incluidas las listas servidas desde Caffeine y los
+`CompletableFuture` de gRPC: el filtro bufferea el cuerpo completo para hashearlo en cada `GET`.
 
-Qué falta: límite de bytes y de dimensiones antes de decodificar, respondiendo `RESOURCE_EXHAUSTED`.
+### 1.9 `baja` — Javadocs y `@Operation` contradictorios con el código actual
 
-## 2. API REST: contratos y validación
+- `identify` documenta el rechazo por propiedad como `500` (`CaptureController`, texto del
+  `@Operation` y un `@ApiResponse` `500`), pero desde hace tiempo responde `403`; lo mismo con el
+  `name` vacío (hoy es `400`).
+- `register` declara `@ResponseStatus(CREATED)` (`201`) pero su `@ApiResponse` dice `200`
+  (`AuthController`).
+- El `@Operation` de `DELETE /users/me` hereda la descripción de la ruta vieja ("No verifica que el
+  usuario autenticado coincida con `{id}`") y el método sigue declarando
+  `throws AccessDeniedException` sin lanzarla.
+- El `example` de `RefreshRequest` sugiere un UUID, pero el token real es Base64url de 43 caracteres.
+- El `429` con `Retry-After` está documentado solo en `create`; el resto de los endpoints con
+  `@RateLimited` (login, register, refresh, identify, `PUT`/`PATCH /users/me`) no lo mencionan.
 
-### 2.1 `alta` — `identify` rechaza por propiedad con la excepción equivocada → `500`
+Qué falta: limpiar los textos y regenerar `docs/openapi.json`.
 
-`CaptureController.java:4,106-109` lanza `java.nio.file.AccessDeniedException`, pero
-`GlobalExceptionHandler.java:91-95` solo captura `org.springframework.security.access.AccessDeniedException`.
-Son clases distintas, así que el rechazo cae en `handleUnexpected` y responde
-`500 unexpected error` en lugar de `403`.
+### 1.10 `baja` — Restos sin uso
 
-Qué falta: usar la excepción de Spring Security (o `ApiException` con `FORBIDDEN`) y documentar `403`.
+- `FamousRepository.findByType`/`findByCategory` y `CaptureRepository.findByFamous`/
+  `findByCaptureFamousAndUser` no tienen llamadores.
+- `UserController.delete` declara `throws AccessDeniedException` que nunca lanza.
+- `Frontend/src/components/ui/Field.tsx` exporta un `Select` sin ningún uso.
 
-### 2.2 `alta` — El handler de validación multipart no puede ejecutarse
+### 1.11 `baja` — Deuda en `pom.xml`
 
-`GlobalExceptionHandler.java:40-45` registra `handleValidation` para
-`MethodArgumentNotValidException` **y** `HandlerMethodValidationException`, pero el parámetro del
-método es solo `MethodArgumentNotValidException`. Cuando falla un `@RequestPart @NotBlank` (los partes
-de texto de `create` e `identify`), Spring selecciona ese handler e intenta inyectar la excepción
-lanzada; al no ser asignable al tipo declarado no hay resolver posible y la petición termina en `500`
-con `IllegalStateException: ... No suitable resolver`, en lugar de `400`.
+`protobuf-maven-plugin` se resuelve sin versión fijada (build no reproducible) y `zjsonpatch` viene
+del groupId fork `io.github.vishwakarma`; conviene confirmar que es el mantenido.
 
-Qué falta: dos métodos separados o un parámetro común con `instanceof` para armar los `details`.
+## 2. Servicio de reconocimiento facial (Python y proto)
 
-### 2.3 `media` — El parte de texto se llama `data` en `create` y `name` en `identify`
+### 2.1 `alta` — El cliente gRPC no tiene deadline y el servidor no tiene healthcheck
 
-`POST /captures/create` espera `image` + `data`, y `POST /captures/{id}/identify` espera
-`image` + `name` (`CaptureController.java:118-131,158-171`). Son el mismo concepto con dos nombres, y
-en `create` el nombre `data` sugiere un JSON que no existe: es texto plano.
+No hay `withDeadlineAfter` en los stubs de `CaptureServiceImpl` ni
+`add_health_servicer`/timeouts en `server.py`. Si el servicio Python se cuelga, el
+`CompletableFuture` del controlador queda pendiente indefinidamente: el circuit breaker solo ve
+errores completados, nunca un cuelgue. `run.sh` solo comprueba que el puerto TCP abra. El `504`
+documentado en OpenAPI no tiene hoy ningún mecanismo que lo produzca.
 
-Qué falta: unificar en `name`.
-
-### 2.4 `media` — `captured` se calcula antes de persistir y no hay unicidad de capturas
-
-En `CaptureServiceImpl.identify` el campo `captured` se resuelve con
-`captureRepository.existsByFamousAndUser(...)` antes de guardar la captura nueva
-(`CaptureServiceImpl.java:95`), así que la primera captura de un famoso siempre devuelve `false`.
-Además no existe restricción de unicidad, así que se acumulan capturas repetidas del mismo famoso por
-el mismo usuario.
-
-Qué falta: decidir la semántica y el nombre del campo, agregar la restricción única
-`(userId, famousId)` y recalcularlo después del `save` si corresponde.
-
-### 2.5 `media` — El umbral de similitud nunca se aplica
-
-`CaptureServiceImpl.java:41` define `CAPTURE_SIMILARITY_THRESHOLD = 0.8` y
-`recordIfCaptured` (`CaptureServiceImpl.java:177-188`) lo usa, pero ese método **no se llama desde
-ningún lado**. `identify` persiste toda identificación, incluso con similitud cercana a cero, y además
-suma puntaje cuando `captured` es falso.
-
-Qué falta: decidir si el umbral es regla de negocio; si lo es, cablearlo en `identify` y documentar el
-rechazo; si no, borrar el método y la constante.
-
-### 2.6 `media` — Ningún listado pagina
-
-`GET /users`, `GET /users/ranking`, `GET /users/{id}/friends`, `GET /famous` y `GET /captures/me`
-devuelven la colección completa, y además se cachean enteras. Un catálogo o un historial grande se
-sirve en una sola respuesta y el frontend lo renderiza completo.
-
-Qué falta: `page`/`size` con un máximo, o al menos un límite duro documentado.
-
-### 2.7 `baja` — La resolución case-insensitive de enums está implementada tres veces
-
-La misma política (recortar espacios, comparar sin distinguir mayúsculas, rechazar lo desconocido)
-vive en `FamousCategories.fromValue`, en `FamousTypes.fromValue` y en
-`EnumConversionConfig.CaseInsensitiveEnumConverter`. Si cambia la semántica hay que tocar los tres
-lugares.
-
-### 2.8 `baja` — Restos sin uso
-
-- `presentation/dto/CaptureCreateRequest.java` quedó **vacío** (0 bytes) desde que el multipart se
-  aplanó y el servicio recibe un `String`.
-- `presentation/dto/CaptureCreateResponse.java` es un DTO vacío que ningún endpoint devuelve.
-- `FamousRepository` conserva consultas sin uso (`findByType`, `findByCategory` y compañía).
-- `UserController.delete` declara `throws AccessDeniedException` sin lanzarla nunca
-  (`UserController.java:235`): sugiere un guard que no existe.
-
-### 2.9 `media` — `create` no valida la imagen vacía en el servicio
-
-`CaptureController.create` sí rechaza una imagen vacía, pero `CaptureServiceImpl.create`
-(`CaptureServiceImpl.java:129-131`) llama a `image.getBytes()` sin guardas, a diferencia de `identify`
-que sí las tiene (`CaptureServiceImpl.java:64-66`). Cualquier otro llamador al servicio rompe con
-`NullPointerException` o persiste una muestra vacía.
-
-## 3. Transacciones, JPA y concurrencia
-
-### 3.1 `alta` — La captura se persiste en otro hilo y fuera de transacción
-
-`CaptureServiceImpl.identify` carga `User` y `Famous` en el hilo HTTP, y después
-`captureRepository.save(...)` corre dentro de `Futures.transform(..., grpcExecutor)`
-(`CaptureServiceImpl.java:86-105`), sin `@Transactional`. Con entidades detached, colecciones lazy
-(`Famous`, `User.captures`) y una escritura que no es atómica con `updateScore`, el camino feliz
-funciona por suerte, no por diseño.
-
-Qué falta: resolver el futuro y persistir en el hilo transaccional del controlador.
-
-### 3.2 `media` — `register` no es transaccional
-
-`AuthServiceImpl.register` guarda el `User` y luego el `RefreshToken`
-(`AuthServiceImpl.java:85-107`), sin `@Transactional`. Si la segunda escritura falla queda una cuenta
-creada sin sesión y sin forma de reintentar el registro (el nombre ya está tomado).
-
-### 3.3 `media` — El puntaje se actualiza con un `@Modifying` sin transacción
-
-`UserRepository.updateScore` es una consulta `@Modifying` y `ScoreServiceImpl.updateScore` no declara
-`@Transactional`. La llamada ocurre dentro del `onSuccess` del futuro gRPC, o sea fuera de cualquier
-transacción, así que la actualización probablemente lance `TransactionRequiredException`.
-
-Peor: al ejecutarse dentro de `onSuccess` (`CaptureServiceImpl.java:107-115`), la excepción no completa
-el `CompletableFuture` que espera el controlador, con lo que la petición puede quedarse colgada hasta
-el timeout en lugar de devolver un error.
-
-Sin confirmar: hace falta el servicio gRPC levantado para llegar a ese camino.
-
-### 3.4 `media` — El pool de hilos de los callbacks no tiene cota
-
-`AsyncConfig.java:11-15` expone `Executors.newCachedThreadPool()` como `grpcExecutor`, compartido por
-todos los callbacks de gRPC. Bajo carga crea hilos sin límite, sin cola y sin política de rechazo.
-
-Qué falta: `ThreadPoolExecutor` acotado con cola y rechazo explícito.
-
-### 3.5 `media` — `Famous.name` y `pokedex_number` no son únicos
-
-`Famous.java` no declara `unique = true` en ninguna columna, pero `FamousRepository.findByName`
-(`FamousRepository.java:15`) devuelve un `Optional` y `CaptureServiceImpl` asume el primer resultado.
-Un duplicado rompe la identificación de forma silenciosa y desordena el ranking por `pokedexNumber`.
-
-Qué falta: restricción única (idealmente insensible a mayúsculas para el nombre).
-
-### 3.6 `media` — El email único es sensible a mayúsculas en la base
-
-`AuthServiceImpl.register` normaliza a minúsculas antes de `existsByEmail`
-(`AuthServiceImpl.java:90-94`) y `User.email` es `unique = true` (`User.java:34-35`), pero en Postgres
-la unicidad distingue mayúsculas. Si en algún momento se escribe sin normalizar, `Ada@x` y `ada@x`
-conviven.
-
-Sin confirmar: depende de la colación y del índice reales; se confirma consultando el esquema en la
-base.
-
-### 3.7 `media` — N+1 y agregados globales por cada lectura
-
-`UserServiceImpl.toResponse` calcula `captures.size()` y `friendIds` por usuario
-(`UserServiceImpl.java:186-197`), así que cada listado dispara una consulta por colección. En famosos,
-`FamousServiceImpl.findAll` llama a `findCaptureStatisticsForAll()` en cada *miss* de caché, que
-agrega la tabla completa.
-
-Qué falta: `@EntityGraph`/`fetch join`, proyecciones de conteo, o contadores mantenidos.
-
-### 3.8 `baja` — La columna `Captures.photo_url` está muerta
-
-`Captures.java:47` mapea `photo_url` y nunca se asigna: en `CaptureServiceImpl` el
-`capture.setPhotoUrl(...)` está comentado (`CaptureServiceImpl.java:97`). Es una columna que no existe
-en el modelo de datos real.
-
-Qué falta: eliminarla o poblarla y documentarla.
-
-### 3.9 `baja` — Doble `Instant.now()` en la expiración del refresh
-
-`RefreshTokenService.create` calcula el vencimiento del claim y el de la entidad con dos `now`
-distintos (`RefreshTokenService.java:43-59`). La deriva es mínima pero hace que el JWT y la fila
-discrepen por milisegundos.
-
-### 3.10 `baja` — `findByUserId` devuelve `null` y puede reventar
-
-`UserRepository.findByUserId` devuelve `User`, no `Optional`, y `RefreshTokenService.create` lo
-desreferencia sin comprobar (`RefreshTokenService.java:40-44`). Si el usuario desaparece entre el
-login y la creación del token, hay `NullPointerException` en vez de `404`.
-
-## 4. Caché e invalidación
-
-### 4.1 `media` — La caché de `GET /famous` congela las estadísticas y nadie la invalida
-
-`FamousServiceImpl.findAll` usa `@Cacheable(cacheNames = "famous")` con la vigencia de
-`cache.famous.ttl` (`application.properties:26`, **5 minutos**), sin ningún `@CacheEvict`. La
-respuesta incluye `captureCount` y `collectorCount`, así que tras cada captura el catálogo sigue
-mostrando conteos viejos hasta que expire la entrada.
-
-### 4.2 `media` — La caché de `GET /captures/me` no se invalida al registrar una captura
-
-`CaptureServiceImpl.findMine` usa `@Cacheable(cacheNames = "captures", key = "#userId")` con 15
-minutos de vigencia. Ninguna escritura la invalida, así que tras `POST /captures/{id}/identify` el
-historial propio puede seguir sin mostrar la captura recién creada. La caché de `ranking` sí se limpia
-(`ScoreServiceImpl.updateScore` tiene `@CacheEvict`), lo que hace la inconsistencia más visible: el
-ranking sube y el historial no.
-
-### 4.3 `media` — Editar o borrar un usuario no evicta nada
-
-`UserServiceImpl.putUpdate`, `patchUpdate` y `delete` (`UserServiceImpl.java:68-137`) mutan nombre,
-foto, descripción y amistades sin `@CacheEvict`. El ranking y las listas cacheadas siguen mostrando el
-estado anterior hasta que expiren.
-
-### 4.4 `baja` — `GET /famous/{id}` no se cachea y recalcula estadísticas globales
-
-`FamousServiceImpl.findById` (`FamousServiceImpl.java:51-60`) va siempre a la base y reutiliza el
-agregado de estadísticas de todo el catálogo. Es la lectura más barata de cachear y la única que no lo
-está.
-
-### 4.5 `baja` — `ShallowEtagHeaderFilter` recalcula el ETag sobre respuestas ya cacheadas y asíncronas
-
-`HttpCacheConfig.java:9-14` envuelve todas las respuestas, incluidas las listas servidas desde
-Caffeine y los `CompletableFuture` de gRPC: el filtro bufferea el cuerpo completo para hashearlo en
-cada `GET`. El ahorro de cuerpo es real, el costo de CPU también.
-
-## 5. Servicio de reconocimiento facial (Python y proto)
-
-### 5.1 `alta` — El cliente gRPC no tiene deadline y el servidor no tiene healthcheck
-
-No hay `withDeadlineAfter` en `CaptureServiceImpl` (`CaptureServiceImpl.java:79,135`) ni
-`add_health_servicer`/timeouts en `server.py:30-39`. Si el servicio Python se cuelga, el
-`CompletableFuture` del controlador queda pendiente y ocupa un hilo del pool hasta que el cliente
-corte por su cuenta. `run.sh:416` solo comprueba que el puerto TCP abra, no que el servicio responda.
-
-Qué falta: deadline en el stub con mapeo a `504`, health service en Python y *readiness* real en
+Qué falta: deadline en el stub (mapeado a `504`), health service en Python y *readiness* real en
 `run.sh`.
 
-### 5.2 `alta` — `FACIAL_PORT` se ignora
+### 2.2 `alta` — `FACIAL_PORT` se ignora
 
-`run.sh:21,215-229` ofrece `FACIAL_PORT` y espera ese puerto, pero `server.py:34` escucha siempre en
-`"[::]:9090"` y el cliente Java apunta fijo a `localhost:9090`
-(`CatchThemAllApplication.java:10`). Cambiar la variable rompe el arranque de forma confusa.
+`run.sh` ofrece `FACIAL_PORT` y espera ese puerto, pero `server.py` escucha siempre en
+`"[::]:9090"` y el cliente Java apunta fijo a `localhost:9090`. Cambiar la variable rompe el arranque
+de forma confusa.
 
 Qué falta: pasar el puerto al servidor y al cliente, o eliminar la variable.
 
-### 5.3 `media` — Un solo cursor y un lock global serializan todo
+### 2.3 `media` — Un solo cursor y un lock global serializan todo
 
-`service.py:19-21,36-48,106-118` comparte un `cursor` de psycopg2 protegido por un `Lock` para todas
-las peticiones. Las consultas se serializan y, si la conexión se cae, el cursor queda muerto para
-todos los hilos sin reconexión ni pool.
+`service.py` comparte un `cursor` de psycopg2 protegido por un `Lock` para todas las peticiones. Las
+consultas se serializan y, si la conexión con Supabase se cae, el cursor queda muerto para todos los
+hilos sin reconexión ni pool.
 
-### 5.4 `media` — Umbrales distintos entre capas y escritura oculta de muestras
+Qué falta: pool de conexiones (uno por petición) y reconexión.
 
-`service.py:99,109` usa `0.7` para aceptar la identificación y `0.85` para **insertar
-automáticamente** un embedding nuevo, mientras Java define `0.8`
-(`CaptureServiceImpl.java:41`). La misma "similitud" decide distinto según la capa, y el
-auto-aprendizaje de muestras no está documentado en `proto/capture.proto` ni en el README.
+### 2.4 `media` — Errores de base sin mapear y fuga de detalle interno
 
-Qué falta: constantes nombradas compartidas y documentar (o desactivar) la inserción automática.
+`find_embedding` no envuelve la consulta en `try`: un error de psycopg2 cae como `UNKNOWN` → `500` en
+la API. `compare_embedding` devuelve `0.0` en silencio cuando las dimensiones no coinciden (se lee
+como "no coincide" en vez de "dato corrupto"), y el INSERT de muestras devuelve el mensaje del driver
+al cliente, exponiendo detalles de SQL.
 
-### 5.5 `media` — Errores de base sin mapear y fuga de detalle interno
+### 2.5 `media` — El modelo se descarga en runtime sin pin
 
-`service.py:86-118` no envuelve las consultas en `try`: un error de psycopg2 cae como `UNKNOWN`.
-`compare_embedding` devuelve `0.0` en silencio cuando las dimensiones no coinciden
-(`service.py:126-128`), lo que se lee como "no coincide" en vez de "dato corrupto". Y
-`service.py:50-53` devuelve el mensaje del driver al cliente
-(`"No se pudo guardar el embedding: {e}"`), exponiendo detalles de SQL.
+`server.py` carga `FaceAnalysis(name="buffalo_l")`: la primera ejecución descarga los pesos de
+internet sin checksum ni alternativa offline.
 
-### 5.6 `media` — El modelo se descarga en runtime sin pin
-
-`server.py:9-13` carga `FaceAnalysis(name="buffalo_l")`; la primera ejecución descarga los pesos de
-internet sin checksum ni alternativa offline. Un despliegue sin red, o una versión nueva del paquete,
-cambia el comportamiento sin que nadie toque el repositorio.
-
-### 5.7 `media` — El proto está duplicado y el código generado se versiona
+### 2.6 `media` — El proto está duplicado y el código generado se versiona
 
 `proto/capture.proto` y `CatchThemAll/src/main/proto/capture.proto` son copias sin verificación de
-igualdad, así que pueden divergir en silencio. En Python se versiona
-`FacialRecognition/src/capture_service/generated/*` con la versión de `grpcio-tools` fijada en
-`requirements.txt`.
+igualdad (hoy son idénticas, pero pueden divergir en silencio), y
+`FacialRecognition/src/capture_service/generated/*` se versiona compilado.
 
-Qué falta: una sola fuente para el proto (o un check de diff) y generar el código en build.
+Qué falta: una sola fuente para el proto (o un check de diff en CI) y generar el código en build.
 
-### 5.8 `media` — El servicio Python no tiene tests, lint, Dockerfile ni CI
+### 2.7 `media` — Sin tests, lint, Dockerfile ni CI
 
-`FacialRecognition/` solo contiene `requirements.txt` y `src/`. No hay `test_*.py`, `pyproject.toml`
-ni `Dockerfile`, así que el servicio que decide identificaciones no tiene ninguna red de seguridad.
+`FacialRecognition/` no tiene `test_*.py`, `pyproject.toml` ni `Dockerfile`: el servicio que decide
+identificaciones no tiene ninguna red de seguridad.
 
-### 5.9 `baja` — `FAILED_PRECONDITION` para "la imagen no tiene caras"
+### 2.8 `baja` — `FAILED_PRECONDITION` para "la imagen no tiene caras"
 
-`service.py:28-42,57-62` responde `FAILED_PRECONDITION` cuando no detecta una cara, y el cliente Java
-lo mapea a `422` por la tabla de `GlobalExceptionHandler.handlePyhtonErrors`. La semántica es
-discutible (`INVALID_ARGUMENT` o `NOT_FOUND` encajan mejor) y no está documentada en el proto.
+`service.py` responde `FAILED_PRECONDITION` cuando no detecta una cara, y la API lo mapea a `422`.
+La semántica es discutible (`INVALID_ARGUMENT` encaja mejor) y no está documentada en el proto.
 
-## 6. Frontend
+### 2.9 `baja` — El arranque no valida las variables de entorno
 
-### 6.1 `alta` — `useAsync` borra los datos que ya había cuando falla una recarga
+`server.py` usa `os.getenv("SUPABASE_DB_*")` sin comprobar que existan: si falta el `.env`, psycopg2
+muere con un error críptico de socket Unix en vez de un mensaje claro. Además
+`SUPABASE_DB_SSLMODE` está definido en el `.env` pero el código fija `sslmode="require"` y la ignora.
 
-`Frontend/src/lib/useAsync.ts:29-34` guarda `data: null` en la rama de error. Un reintento fallido, o
-un refresco de la lista, vacía una lista que el usuario ya estaba viendo; en cambio la rama de
-`loading` sí conserva `previous.data`.
+## 3. Frontend
 
-### 6.2 `alta` — Un build servido sin proxy deja `/api` huérfano
+### 3.1 `media` — El `ErrorBoundary` existe pero nadie lo monta
 
-`vite.config.ts:14-24` define el proxy solo para `vite dev`, y `src/api/client.ts:9` usa
-`VITE_API_BASE_URL ?? '/api'`. En `vite preview` o en un estático servido sin reescritura, todas las
-llamadas dan `404`.
+`src/components/layout/ErrorBoundary.tsx` no se usa en `main.tsx` ni en `App`: cualquier excepción en
+render desmonta el árbol entero y deja la pantalla en blanco en lugar de la consola de error
+preparada.
 
-Qué falta: documentar la reescritura del servidor o exigir `VITE_API_BASE_URL` absoluta en build.
+### 3.2 `media` — `errors.ts` no conoce el `429` ni el `405`
 
-### 6.3 `media` — `expiresIn` se ignora y el refresco es solo reactivo
+`STATUS_COPY` no tiene entrada para `429`, así que un usuario que agota la cuota (login, capturas)
+ve "Algo salió mal" sin pista del `Retry-After`. El `405` (llamada a una ruta que no existe) sufre lo
+mismo.
 
-`TokenResponse.expiresIn` existe en `src/api/types.ts:49`, pero `src/api/client.ts:26-57` refresca
-únicamente después de un `401`. El JWT dura 15 minutos, así que cada expiración cuesta una petición
-fallida y un reintento visible.
+### 3.3 `media` — Con error de validación se pierde el hint en `Textarea` y `Select`
 
-### 6.4 `media` — Un fallo de red al refrescar cierra la sesión
+`Field.tsx` combina hint y error en `aria-describedby` para `Input`, pero `Textarea` y `Select`
+siguen con `error ? undefined : hintId`: el hint desaparece del árbol accesible al fallar.
 
-`src/api/client.ts:59-75` limpia los tokens y emite `sessionExpired` ante **cualquier** error de
-`refreshAccessToken`, incluido un timeout o estar sin red. Un parpadeo de conexión expulsa al usuario
-en lugar de reintentar.
+### 3.4 `baja` — La compensación de cuatro peticiones sigue en `famousApi.list`
 
-### 6.5 `media` — Las pestañas no se sincronizan
+Si la primera respuesta del catálogo viene vacía (p. ej. la carga aún no terminó), el frontend
+re-pide las cuatro categorías y une resultados. La clave de caché del backend ya distingue
+`page`/`size`, pero una entrada vacía recién creada sigue ocultando el catálogo 5 minutos: la
+compensación sigue siendo necesaria mientras no haya invalidación de `famous` al dar de alta un
+famoso.
 
-`src/api/tokens.ts` mantiene una caché en memoria y `localStorage` sin escuchar el evento `storage`.
-Dos pestañas pueden quedar con tokens distintos, y el logout de una no afecta a la otra hasta el
-próximo `401`.
+### 3.5 `baja` — Toda la paginación es en cliente
 
-### 6.6 `media` — El avatar no tiene fallback si la foto no carga
+El catálogo se pide entero (`size=2000`) y las páginas recortan (`PokedexPage`, `RankingPage`,
+`MyPokedexPage`, `FriendsPage`). Con el volumen actual sobra; si el catálogo crece, conviene paginar
+de servidor o virtualizar.
 
-`src/components/ui/Avatar.tsx:30-42` renderiza `<img>` sin `onError`: una `photoUrl` caída deja el
-icono roto, y el fallback de iniciales solo aparece cuando el campo es nulo. Además esas iniciales
-llevan `aria-hidden="true"` (`Avatar.tsx:45-51`), así que un lector de pantalla no anuncia el nombre.
+### 3.6 `baja` — El avatar trata `photoUrl: ""` como URL válida
 
-### 6.7 `media` — Con error de validación se pierde el hint para lectores de pantalla
+Tras "Quitar foto" el backend persiste cadena vacía y `Avatar` renderiza `<img src="">` (icono roto
+hasta que `onError` cae a las iniciales). Convendría normalizar `""` como ausente en ambos lados.
 
-`src/components/ui/Field.tsx:113,186,238` arma `aria-describedby` con `error ? undefined : hintId`.
-Cuando hay error, el hint ("Mínimo 2 caracteres", por ejemplo) desaparece del árbol accesible en vez
-de convivir con el mensaje de error.
+### 3.7 `baja` — La foto de cámara se nombra `.png` pero es JPEG
 
-### 6.8 `media` — URLs de `localhost` hardcodeadas en la UI
+`CapturePage` llama a `canvas.toBlob(..., 'image/jpeg', 0.92)` y la nombra `captura-camara.png`: el
+multipart viaja con un filename que miente sobre el tipo.
 
-`src/components/layout/Footer.tsx:24` enlaza a `http://localhost:8080/swagger-ui.html`,
-`src/api/errors.ts:51` menciona `localhost:8080` en un mensaje de error y
-`src/pages/capture/CapturePage.tsx:166` muestra `localhost:5173`. En cualquier despliegue son enlaces
-y textos falsos.
+### 3.8 `baja` — Un fallo de red en el arranque degrada una sesión válida
 
-### 6.9 `media` — La búsqueda de famosos dispara hasta cinco peticiones
+`AuthContext` pasa a anónimo si `GET /users/me` falla por red durante el bootstrap, con los tokens
+intactos: `RequireAuth` manda al login a un usuario con sesión válida (decisión comentada en el
+código, pero dura tras un corte puntual).
 
-`src/api/endpoints.ts:50-84` compensa la clave de caché del backend: si la respuesta viene vacía,
-pide las cuatro categorías en paralelo. Sin `AbortSignal`, cambiar de filtro deja respuestas viejas en
-vuelo que compiten por el estado.
+### 3.9 `baja` — Detalles en `RankingPage`
 
-### 6.10 `media` — Las listas no paginan ni virtualizan
+`entries.slice(3)` se crea en cada render (invalida el memo de `usePagination`) y el cálculo de
+posiciones hardcodea el tamaño de página 20.
 
-`src/api/endpoints.ts:53,79,106,113` no envía parámetros de paginación y las páginas renderizan la
-colección completa (`PokedexPage.tsx:155-159`, `RankingPage.tsx:69-99`, `MyPokedexPage.tsx:91-96`,
-`FriendsPage.tsx:200-210`). `CapturePage.tsx:340` sí limita a 40, pero solo en cliente.
+## 4. Datos de ejemplo y scripts
 
-### 6.11 `media` — No hay code-splitting
+### 4.1 `alta` — El seed no puede iniciar sesión
 
-`src/App.tsx:1-14` importa las doce páginas de forma estática: todo el bundle inicial incluye las
-páginas que el usuario quizá nunca abra.
-
-### 6.12 `baja` — Los tipos fusionan las vistas `Basic` y `Full`
-
-`src/api/types.ts:25-34` define un único `UserResponse` con `description?` opcional, mientras el
-contrato tiene `UserResponse_Basic` (sin `description`) y `UserResponse_Full`. TypeScript permite leer
-`description` de una respuesta básica y no avisa.
-
-### 6.13 `baja` — Código muerto y `description` sin `trim`
-
-`usersApi.getFull` y `capturesApi.mineById` (`src/api/endpoints.ts:87-91,117-121`) no tienen
-importadores, y `countErrors` (`src/lib/validation.ts:51-56`) tampoco. En
-`src/pages/profile/EditProfileModal.tsx:117-121` se envía `description` sin `trim` mientras que
-`name` y `photoUrl` sí se recortan.
-
-### 6.14 `media` — El frontend no tiene ningún test
-
-`Frontend/package.json:6-13` solo define `dev`, `build`, `lint` y `preview`: no hay `test` ni
-dependencias de testing. La única verificación automatizada es `tsc -b` y `oxlint`.
-
-### 6.15 `baja` — Regiones vivas ruidosas y esqueletos mudos
-
-`FriendsPage.tsx:138,157` y `RankingPage.tsx:37-60` envuelven listas enteras en `aria-live="polite"`,
-así que cada tecla re-anuncia todo; y `src/components/ui/Feedback.tsx:24` marca `LoadingGrid` como
-`aria-hidden` sin `role="status"`, así que las listas no anuncian que están cargando.
-
-## 7. Datos de ejemplo y scripts
-
-### 7.1 `alta` — El seed no puede iniciar sesión
-
-`script.sql:11-20` inserta `password_hash='BCRYPT_HASH'` como literal en los diez usuarios. No es un
-hash bcrypt válido, así que ninguno de los usuarios de ejemplo puede autenticarse y todo el trabajo
-manual de prueba arranca registrando cuentas nuevas.
+`script.sql` inserta `password_hash='BCRYPT_HASH'` como literal en los diez usuarios: no es un hash
+bcrypt válido, así que ninguno puede autenticarse y todas las pruebas arrancan registrando cuentas
+nuevas.
 
 Qué falta: hashes reales de desarrollo, o documentar que el seed requiere `POST /auth/register`.
 
-### 7.2 `media` — `pokedex_number` duplicado en el seed
+### 4.2 `media` — `pokedex_number` duplicado en el seed
 
-`script.sql` inserta 23 famosos y repite los números `6`, `7` y `8` (Izan, Iago y Brad Pitt ocupan
-números ya usados). Como la entidad no declara unicidad, la base lo acepta y el orden de la Pokédex
-queda ambiguo.
+El seed repite los números `6`, `7` y `8`. Con la unicidad declarada en `Famous`, el seed puede
+directamente fallar contra un esquema recién creado por Hibernate; contra el esquema viejo, los
+duplicados ya existentes pueden impedir crear el índice único. Revisar el estado real en Supabase
+antes de volver a ejecutarlo.
 
-Qué falta: renumerar `21`, `22`, `23`.
+Qué falta: renumerar a `21`, `22`, `23` y verificar el índice único en la base.
 
-### 7.3 `media` — Todo el seed tiene `photo_url` en `NULL`
+### 4.3 `media` — Todo el seed tiene `photo_url` en `NULL`
 
-`script.sql:11-20` (usuarios) y las capturas dejan la foto vacía, así que el seed no ejercita el camino
-de las fotos de perfil que el frontend ya muestra.
+Ni usuarios ni capturas traen foto de perfil, así que el seed no ejercita el camino de avatares que
+el frontend ya muestra. (Ojo: `script.sql` también inserta `photo_url` en `captures`, columna que la
+entidad ya no mapea; revisar el insert contra el esquema actual.)
 
-### 7.4 `media` — No hay usuario administrador ni roles
+### 4.4 `media` — No hay usuario administrador ni roles
 
 `script.sql` no incluye columna de rol ni usuario admin, mientras la rama `feat/admin-famous-upload`
-(y su guard de credenciales básicas) asume administración. Sin seed admin no se puede probar ese
-camino.
+asume administración. Sin seed admin no se puede probar ese camino.
 
-### 7.5 `baja` — El seed no es determinista ni re-ejecutable
+### 4.5 `baja` — El seed no es determinista ni re-ejecutable
 
-`script.sql` usa `NOW() - INTERVAL` para las capturas y `INSERT` sin `ON CONFLICT`, así que cada carga
-genera timestamps distintos y la segunda ejecución falla por clave primaria duplicada.
+Usa `NOW() - INTERVAL` para las capturas e `INSERT` sin `ON CONFLICT`: cada carga genera timestamps
+distintos y la segunda ejecución falla por clave primaria duplicada.
 
-### 7.6 `media` — `cargar_fotos.sh` no coincide con el contrato actual
+### 4.6 `media` — `run.sh` aborta todo el entorno por una foto
 
-`cargar_fotos.sh:3-4` usa `DIRECTORIO="./fotos de prueba"` y
-`API="http://localhost:8080/captures/create"` fijos, y manda
-`data={"name":...};type=application/json`, mientras `run.sh:275-278` usa
-`--form-string "data=${name}"` con `Content-Type` de formulario. Son dos contratos distintos para el
-mismo endpoint, y el script ignora `BACKEND_PORT`.
+El bucle de carga de muestras llama a `fail` si una foto no se detecta: se caen API, frontend y
+servicio facial juntos en lugar de reportar esa foto y seguir.
 
-### 7.7 `media` — `run.sh` aborta todo el entorno por una foto
+### 4.7 `media` — `run.sh` reutiliza un proceso facial viejo sin verificarlo
 
-`run.sh:275-281` llama a `fail` dentro del bucle de carga de muestras: si una cara no se detecta, se
-caen API, frontend y servicio facial juntos en lugar de reportar esa foto y seguir.
+Si el puerto de reconocimiento está ocupado, se asume que el proceso existente sirve: puede ser un
+binario viejo, con otro modelo u otra base, y enmascara el bug que se está probando. Tampoco espera
+nada al reutilizar.
 
-### 7.8 `media` — `run.sh` reutiliza un proceso facial viejo sin verificarlo
+Qué falta: healthcheck real (ver 2.1) antes de reutilizar.
 
-`run.sh:216-220` asume que si el puerto está ocupado el servicio existente sirve. Un binario viejo, con
-otro modelo u otra base, se reutiliza sin aviso y enmascara el bug que se está probando.
+### 4.8 `media` — `docker-compose.yaml` es infra muerta
 
-### 7.9 `media` — `docker-compose.yaml` sin healthcheck y con credenciales en claro
+Nada del stack usa ya el Postgres local (todo apunta a Supabase), pero el archivo sigue en el repo con
+credenciales viejas en claro y sin healthcheck. Decidir: eliminarlo o documentarlo como alternativa
+local (y entonces actualizar credenciales y healthcheck).
 
-`CatchThemAll/docker-compose.yaml:1-12` no declara `healthcheck` ni `restart`, publica
-`7777:5432` fijo y repite usuario y contraseña en claro. `run.sh` compensa con un polling manual de 60
-segundos en vez de `depends_on: condition: service_healthy`.
+### 4.9 `baja` — `run.sh` instala dependencias sin lock
 
-### 7.10 `baja` — `run.sh` instala dependencias sin lock
+`run.sh` ejecuta `npm install` en vez de `npm ci` (existe `package-lock.json`), así que dos arranques
+con el mismo commit pueden resolver versiones distintas.
 
-`run.sh:369-372` ejecuta `npm install` en vez de `npm ci`, así que dos arranques con el mismo commit
-pueden resolver versiones distintas.
+### 4.10 `media` — Basura versionada
 
-### 7.11 `media` — `.gitignore` incompleto y `.idea/` versionado
+Sigue trackeada la basura histórica: siete archivos de `.idea/` raíz, cinco de
+`FacialRecognition/.idea/`, `.vscode/launch.json`, `FacialRecognition/image.jpg` (380 KB de foto
+personal) y seis `.pyc` de `__pycache__` (dos de ellos re-commiteados en el último commit). El
+`.gitignore` ya excluye `__pycache__/`, pero no destrackea lo ya versionado.
 
-`.gitignore` solo cubre `.run/`, `private/`, el `.venv` de Python y `__pycache__`. No incluye
-`CatchThemAll/target/`, `.idea/`, `.vscode/`, `*.log` ni `.DS_Store`, y hay siete archivos de `.idea/`
-versionados.
+Qué falta: `git rm --cached` de todo eso y reglas en `.gitignore` para `.idea/`, `.vscode/` y
+`*.log`.
 
-### 7.12 `baja` — Bytecode de Python versionado
+## 5. Proceso, documentación y CI
 
-Hay seis archivos `.pyc` versionados bajo `FacialRecognition/src/capture_service/**/__pycache__/`,
-incluido el commit `e1376e7` ("meaningless archives") que solo actualiza binarios compilados. Deberían
-salir del control de versiones: `.gitignore` ya excluye `__pycache__/` y `*.py[cod]`, pero los que ya
-están trackeados no se destrackean solos.
+### 5.1 `alta` — No hay CI; el backend y el Python tienen cero tests
 
-## 8. Proceso, documentación y CI
+No existe `.github/` ni ningún workflow. El frontend tiene 22 tests (vitest) y el build/lint
+funcionan, pero el backend no tiene `src/test` ni `spring-boot-starter-test`, y el servicio Python no
+tiene ni un test. `docs/openapi.json` solo se regenera cuando alguien corre `./mvnw verify` a mano,
+así que puede quedar desactualizado sin que nadie lo note (ya pasó una vez: un commit rompió el
+build de producción del frontend y no hubo CI que lo cazara).
 
-### 8.1 `alta` — No hay CI ni tests en todo el repositorio
+Qué falta: un workflow mínimo que corra `./mvnw verify`, `npm ci && npm test && npm run build` y
+lint/test de Python; y al menos tests backend de rotación de refresh (reuso → `404`), cuotas
+(`429` + `Retry-After`), circuit breaker (apertura y códigos del fallback), invalidación de caché y
+contratos de paginación.
 
-No existe `.github/` ni ningún workflow, `CatchThemAll/` no tiene `src/test` ni
-`spring-boot-starter-test`, el frontend no tiene script de test y el servicio Python no tiene
-directorio de tests. La única verificación automatizada posible hoy es `./mvnw verify` (que compila y
-regenera el OpenAPI) más `tsc -b` y `oxlint`.
+### 5.2 `baja` — Rama local basada en la historia reescrita
 
-Qué falta: un pipeline mínimo que corra esos tres comandos y, al menos, tests de contrato para los
-guards de propiedad.
-
-### 8.2 `media` — `docs/openapi.json` se genera a mano contra H2
-
-`application-openapi.properties:6-18` levanta H2 en memoria y apunta gRPC a `localhost:19090`, con lo
-que el documento se produce sin Postgres/pgvector ni servicio facial real. El artefacto se regenera
-solo cuando alguien ejecuta `./mvnw verify`, así que puede quedar desactualizado sin que nadie lo note
-(ver 8.1).
-
-### 8.3 `baja` — `main` lleva un commit sin revisar y una revisión que no cerró
-
-El commit `78a07c0` (endurecimiento de los `@Value`) se mergeó sin pasar por revisión. La revisión
-anterior de la rama cerró como `escalated` con un hallazgo severo (`R3-001`) cuyo texto nunca se
-expuso: solo se sabe que era de la lente de confiabilidad y que la causalidad quedó indeterminada.
-
-Qué falta: decidir si ese estado se acepta o si se re-revisa el rango `51ee101..78a07c0` cuando se
-abra la rama de errores, que es donde se toca `CacheConfig` de todos modos.
+`fix/frontend-fixes-varios` quedó basada en la historia previa a la purga del `.env` (divergencia
+completa contra `origin/main`): antes de seguir trabajándola hay que recrearla desde la historia
+actual.

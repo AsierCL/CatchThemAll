@@ -14,6 +14,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import usc.enser.CatchThemAll.annotations.RateLimited;
 import usc.enser.CatchThemAll.exception.ApiException;
 
+import java.security.Principal;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -31,23 +32,21 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // Buscamos a anotación no método ou na clase do controlador
-        var ref = new Object() {
-            RateLimited config = handlerMethod.getMethodAnnotation(RateLimited.class);
-        };
-        if (ref.config == null) {
-            ref.config = handlerMethod.getBeanType().getAnnotation(RateLimited.class);
+        RateLimited config = handlerMethod.getMethodAnnotation(RateLimited.class);
+        if (config == null) {
+            config = handlerMethod.getBeanType().getAnnotation(RateLimited.class);
         }
-        if (ref.config == null) {
-            return true; // Endpoint sen límite específico
+        if (config == null) {
+            return true; // Endpoint sin límite específico
         }
+        final RateLimited limits = config;
 
-        // Clave combinando IP/Usuario + Nome do método destino
-        String key = request.getRemoteAddr() + ":" + handlerMethod.getMethod().toGenericString();
+        // Clave combinando cliente + método destino.
+        String key = clientKey(request) + ":" + handlerMethod.getMethod().toGenericString();
         Bucket bucket = cache.get(key, k -> Bucket.builder()
                 .addLimit(Bandwidth.builder()
-                        .capacity(ref.config.capacity())
-                        .refillGreedy(ref.config.capacity(), Duration.of(ref.config.duration(), ref.config.unit()))
+                        .capacity(limits.capacity())
+                        .refillGreedy(limits.capacity(), Duration.of(limits.duration(), limits.unit()))
                         .build())
                 .build());
 
@@ -59,6 +58,27 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
 
         long waitSeconds = Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()));
         response.addHeader("Retry-After", String.valueOf(waitSeconds));
-        throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,"Demasiadas peticións a este recurso");
+        throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Demasiadas peticiones a este recurso");
+    }
+
+    /**
+     * Identifica al cliente del cubo. Preferencia:
+     * 1. Usuario autenticado (el `sub` del JWT): cada cuenta tiene su propio
+     *    cubo, y un atacante que rote IPs no agrava a otros usuarios.
+     * 2. `X-Forwarded-For` (primer valor) cuando la petición llega tras un
+     *    reverse proxy o NAT: usar la IP de transporte agruparía a todos los
+     *    usuarios del proxy en un solo cubo.
+     * 3. IP de transporte para conexiones directas.
+     */
+    private String clientKey(HttpServletRequest request) {
+        Principal principal = request.getUserPrincipal();
+        if (principal != null && principal.getName() != null && !principal.getName().isBlank()) {
+            return "user:" + principal.getName();
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return "ip:" + forwarded.split(",")[0].trim();
+        }
+        return "ip:" + request.getRemoteAddr();
     }
 }

@@ -40,19 +40,21 @@ que ya no existe: `clean` lo resuelve.
 
 1. `POST /auth/register` o `POST /auth/login` devuelve un par de tokens: `token` (JWT, HS256, 15
    minutos) y `refreshToken` (opaco, 24 horas).
-2. Enviar el JWT como `Authorization: Bearer <token>` en las operaciones que lo requieren.
+2. Enviar el JWT como `Authorization: Bearer <token>` en las operaciones protegidas: perfil propio
+   (`GET`/`PUT`/`PATCH`/`DELETE /users/me`), amistades (`POST`/`DELETE` de `/users/{id}/friends`) y
+   capturas (`identify`, `create` e historial propio). El resto (catálogo de famosos, ranking,
+   perfiles y búsqueda de usuarios) es lectura pública.
 3. Cuando el JWT vence, `POST /auth/refresh` lo renueva enviando el `refreshToken`. El refresh token
    se **rota** en cada llamada: el que se envió queda inválido y hay que guardar el nuevo. Reutilizar
    uno viejo devuelve `404`; uno vencido devuelve `401` y obliga a iniciar sesión otra vez.
 4. Editar el perfil propio: `PUT /users/me` reemplaza los tres campos, `PATCH /users/me` aplica un
-   documento JSON Patch (RFC 6902) con `Content-Type: application/json-patch+json`. Hoy ambas rutas
-   devuelven `500` porque el handler declara un `@PathVariable` que la ruta no provee (ver
-   [`TODO.md`](TODO.md)).
+   documento JSON Patch (RFC 6902) con `Content-Type: application/json-patch+json`.
 5. Todos los errores comparten el esquema `ErrorDTO`: `timestamp`, `status`, `error`, `message`,
-   `path` y `details`.
+   `path` y `details`. Las operaciones con cuota devuelven `429` con la cabecera `Retry-After`.
 
 Los endpoints de capturas usan `multipart/form-data` con partes simples: `image` (archivo) más `name`
-(texto), tanto en `POST /captures/{id}/identify` como en `POST /captures/create`.
+(texto), tanto en `POST /captures/{id}/identify` como en `POST /captures/create`; ambos exigen
+autenticación y el registro de muestras (`create`) tiene cuota por usuario (600/hora).
 Los valores de enum viajan en minúsculas (`legendary`, `politic`, ...).
 
 ## Puesta en marcha
@@ -115,6 +117,10 @@ type=Actor
 
 La primera ejecución descarga el modelo `buffalo_l` de InsightFace y puede tardar varios minutos. Si
 una foto no contiene exactamente una cara, la carga falla y el script muestra el archivo problemático.
+
+Como `POST /captures/create` exige autenticación, `run.sh` crea (una sola vez) una cuenta interna
+llamada `seed` para la carga: su contraseña se genera al azar y queda en `.run/seed-credentials`
+(ignorado por git, con permisos 600). La cuenta aparece en el ranking con puntaje 0.
 
 
 ## Pendientes conocidos

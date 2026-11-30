@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -53,7 +54,26 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
+                // Identidad: abiertos para poder obtener el primer token.
+                .requestMatchers(HttpMethod.POST,
+                        "/auth/register", "/auth/login", "/auth/refresh").permitAll()
+                // Catálogo y perfiles públicos (solo lectura).
+                .requestMatchers(HttpMethod.GET, "/famous/**").permitAll()
+                // `GET /users/me` necesita token y debe evaluarse antes que
+                // la plantilla genérica `/users/{id}`, que también lo matchea.
+                .requestMatchers(HttpMethod.GET, "/users/me").authenticated()
+                .requestMatchers(HttpMethod.GET,
+                        "/users", "/users/ranking", "/users/{id}", "/users/{id}/friends/**").permitAll()
+                // Documentación (proyecto académico: abierta).
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                // Operación básica.
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/error").permitAll()
+                // El resto exige token: perfil propio (`GET`/`PUT`/`PATCH`/`DELETE
+                // /users/me`), gestión de amistades (`POST`/`DELETE` de
+                // `/users/{id}/friends`) y capturas (`identify`, `create` e
+                // historial propio).
+                .anyRequest().authenticated()
             )
             .exceptionHandling(handling -> handling.accessDeniedHandler(accessDeniedHandler))
             .oauth2ResourceServer(oauth2 -> oauth2

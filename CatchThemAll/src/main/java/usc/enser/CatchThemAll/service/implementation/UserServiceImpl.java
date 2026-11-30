@@ -66,7 +66,7 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     @Transactional
-    @CacheEvict(cacheNames = "ranking")
+    @CacheEvict(cacheNames = "ranking", allEntries = true)
     public UserResponse putUpdate(UUID userId, UserPutUpdateRequest request) {
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "update data is required");
@@ -87,7 +87,7 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     @Transactional
-    @CacheEvict(cacheNames = "ranking")
+    @CacheEvict(cacheNames = "ranking", allEntries = true)
     public UserResponse patchUpdate(UUID userId, JsonNode request) {
         if (request == null || !request.isArray() || request.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "update data is required");
@@ -128,7 +128,7 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     @Transactional
-    @CacheEvict(cacheNames = "ranking")
+    @CacheEvict(cacheNames = "ranking", allEntries = true)
     public void delete(UUID userId) {
         User user = getOrThrow(userId);
         for (User friend : user.getFriends()) {

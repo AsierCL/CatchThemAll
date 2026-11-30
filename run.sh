@@ -308,6 +308,47 @@ embedding_count() {
   db_sql "SELECT count(*) FROM face_embeddings WHERE name = %s" "$name" 2>/dev/null | tr -d '[:space:]'
 }
 
+SEED_TOKEN=""
+
+# La carga de muestras (`POST /captures/create`) exige autenticacion. run.sh usa
+# una cuenta "seed" propia: la contraseña se genera una sola vez y queda en
+# $RUN_DIR/seed-credentials (`.run/` esta ignorado por git).
+seed_login() {
+  local force="${1:-}"
+  if [[ -n "$SEED_TOKEN" && "$force" != "force" ]]; then
+    return 0
+  fi
+  SEED_TOKEN=""
+
+  local creds password response
+  creds="$RUN_DIR/seed-credentials"
+  if [[ -f "$creds" ]]; then
+    password="$(sed -n 's/^SEED_PASSWORD=//p' "$creds" | head -n 1)"
+  fi
+  if [[ -z "$password" ]]; then
+    password="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    printf 'SEED_PASSWORD=%s\n' "$password" >"$creds"
+    chmod 600 "$creds"
+  fi
+
+  log "Autenticando la cuenta seed para la carga de muestras..."
+  response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/login" \
+    -H "Content-Type: application/json" \
+    -d "{\"name\":\"seed\",\"password\":\"${password}\"}")"
+  SEED_TOKEN="$(printf '%s' "$response" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+
+  if [[ -z "$SEED_TOKEN" ]]; then
+    # Aun no existe: registrarla (y quedarse con su token).
+    response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/register" \
+      -H "Content-Type: application/json" \
+      -d "{\"name\":\"seed\",\"password\":\"${password}\",\"email\":\"seed@catchthemall.local\",\"birthDate\":\"2000-01-01\"}")"
+    SEED_TOKEN="$(printf '%s' "$response" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+    if [[ -z "$SEED_TOKEN" ]]; then
+      fail "No se pudo crear ni autenticar la cuenta seed. Revisá ${BACKEND_LOG}."
+    fi
+  fi
+}
+
 delete_embeddings() {
   local name="$1"
   db_sql "DELETE FROM face_embeddings WHERE name = %s" "$name" >/dev/null
@@ -373,12 +414,21 @@ load_famous_photos() {
 
   log "Cargando ${#photos[@]} foto(s) de ${name}..."
   delete_embeddings "$name"
+  seed_login
 
   local photo
   for photo in "${photos[@]}"; do
     if ! curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
+      -H "Authorization: Bearer ${SEED_TOKEN}" \
       -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
-      fail "No se pudo cargar $(basename "$photo") para ${name}. Revisá ${FACIAL_LOG} y ${BACKEND_LOG}."
+      # El token de acceso vive 15 minutos: en cargas largas puede vencer a
+      # mitad de trabajo. Re-autenticar y reintentar esa foto una sola vez.
+      seed_login force
+      if ! curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
+        -H "Authorization: Bearer ${SEED_TOKEN}" \
+        -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
+        fail "No se pudo cargar $(basename "$photo") para ${name}. Revisá ${FACIAL_LOG} y ${BACKEND_LOG}."
+      fi
     fi
     note "  ✓ $(basename "$photo")"
   done

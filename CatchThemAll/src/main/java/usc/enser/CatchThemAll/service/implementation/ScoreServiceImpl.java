@@ -24,11 +24,19 @@ public class ScoreServiceImpl implements IScoreService {
         this.captureRepository = captureRepository;
     }
 
+    // `allEntries`: la clave por defecto del evictor son los argumentos de este
+    // método y nunca coincide con las claves de las `@Cacheable` (userId,
+    // pageable o filtros de famous). Sin `allEntries` no se invalida nada.
     @Transactional
-    @CacheEvict(cacheNames = {"ranking", "famous", "captures"})
-    public void finishFuture(String name, double similarity, UUID id, Captures capture){
+    @CacheEvict(cacheNames = {"ranking", "famous", "captures"}, allEntries = true)
+    public void finishFuture(String name, double similarity, UUID id, Captures capture) {
+        // El puntaje solo se suma con la primera captura de ese famoso (contrato
+        // de `POST /captures/{id}/identify`); repetir la misma foto no farma.
+        boolean firstCapture = !captureRepository.existsByFamousAndUser(capture.getFamous(), capture.getUser());
         captureRepository.save(capture);
-        updateScore(name, similarity, id);
+        if (firstCapture) {
+            updateScore(name, similarity, id);
+        }
     }
 
     private void updateScore(String name, double similarity, UUID id) {
