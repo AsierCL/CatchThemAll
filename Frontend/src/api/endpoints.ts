@@ -16,6 +16,11 @@ import type {
 
 const FAMOUS_CATEGORIES: FamousCategory[] = ['legendary', 'epic', 'rare', 'common']
 
+// La API pagina por defecto a 10 elementos. El catalogo completo cabe de sobra
+// en una sola pagina, asi que se pide grande para conservar el filtrado y el
+// orden en cliente.
+const CATALOG_PAGE_SIZE = '2000'
+
 /**
  * Endpoints tipados de `docs/openapi.json`. Cada funcion devuelve el cuerpo ya
  * desenvuelto; los errores quedan como `AxiosError` para que la UI los pase por
@@ -54,8 +59,8 @@ export const usersApi = {
     return data
   },
 
-  async remove(userId: string): Promise<void> {
-    await http.delete(`/users/${userId}`)
+  async remove(): Promise<void> {
+    await http.delete('/users/me')
   },
 
   async list(name?: string, signal?: AbortSignal): Promise<UserResponseBasic[]> {
@@ -98,33 +103,36 @@ export const usersApi = {
 
 export const famousApi = {
   async list(filters: FamousFilters = {}, signal?: AbortSignal): Promise<FamousResponse[]> {
-    const params: Record<string, string> = {}
+    const params: Record<string, string> = { size: CATALOG_PAGE_SIZE }
     if (filters.type) params.type = filters.type
     if (filters.category) params.category = filters.category
 
-    const { data } = await http.get<FamousResponse[]>('/famous', {
-      params: Object.keys(params).length > 0 ? params : undefined,
+    const { data } = await http.get<PageResponse<FamousResponse>>('/famous', {
+      params,
       signal,
     })
 
-    // El backend cachea `GET /famous` sin filtros bajo la clave "null-null". Si
-    // esa entrada se genero antes de cargar el catalogo, queda una lista vacia
-    // hasta que expire (5 min) y "Todas"/"Todos" no muestra ningun famoso.
-    // Pedir por categoria esquiva esa clave; luego se unen y ordenan los cuatro
+    // El backend cachea `GET /famous` por filtros (y pageable). Si esa entrada
+    // se genero antes de cargar el catalogo, queda una lista vacia hasta que
+    // expire (5 min) y "Todas"/"Todos" no muestra ningun famoso. Pedir por
+    // categoria esquiva esa clave; luego se unen y ordenan los cuatro
     // resultados. Con filtros activos la respuesta original ya es correcta.
-    if (data.length > 0 || params.type || params.category) return data
+    if (data.content.length > 0 || params.type || params.category) return data.content
 
     signal?.throwIfAborted()
 
     const byCategory = await Promise.all(
       FAMOUS_CATEGORIES.map((category) =>
-        http.get<FamousResponse[]>('/famous', { params: { category }, signal }),
+        http.get<PageResponse<FamousResponse>>('/famous', {
+          params: { category, size: CATALOG_PAGE_SIZE },
+          signal,
+        }),
       ),
     )
 
     const byId = new Map<string, FamousResponse>()
     for (const response of byCategory) {
-      for (const famous of response.data) byId.set(famous.famousId, famous)
+      for (const famous of response.data.content) byId.set(famous.famousId, famous)
     }
 
     return [...byId.values()].toSorted((a, b) => a.pokedexNumber - b.pokedexNumber)

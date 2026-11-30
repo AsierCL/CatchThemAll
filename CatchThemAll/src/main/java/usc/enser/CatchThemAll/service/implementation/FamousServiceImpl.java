@@ -37,7 +37,9 @@ public class FamousServiceImpl implements IFamousService {
 
     @Override
     //Podemos usar specification si hay muchos parámetros
-    @Cacheable(cacheNames = "famous", key = "#type + '-' + #category", unless = "#result == null")
+    // La clave incluye el `pageable`: sin él, cualquier combinacion de page/size
+    // reusa la primera pagina cacheada para ese par de filtros.
+    @Cacheable(cacheNames = "famous", key = "#type + '-' + #category + '-' + #pageable", unless = "#result == null")
     public Page<FamousResponse> findAll(FamousTypes type, FamousCategories category, Pageable pageable) {
 
         if(type != null && category != null){

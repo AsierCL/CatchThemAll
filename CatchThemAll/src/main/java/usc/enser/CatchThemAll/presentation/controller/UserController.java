@@ -7,9 +7,6 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -71,11 +68,10 @@ public class UserController {
     })
     @GetMapping
     @JsonView(UserResponse.Basic.class)
-    public Page<UserResponse> findAll(
+    public List<UserResponse> findAll(
             @Parameter(description = "Texto a buscar dentro del nombre", example = "ada")
-            @RequestParam(required = false) String name,
-            @PageableDefault(sort = "name")Pageable pageable) {
-        return userService.search(name,pageable);
+            @RequestParam(required = false) String name) {
+        return userService.search(name);
     }
 
     @Operation(
@@ -95,8 +91,8 @@ public class UserController {
     })
     @GetMapping("/ranking")
     @JsonView(UserResponse.Basic.class)
-    public Page<UserResponse> ranking(Pageable pageable) {
-        return userService.ranking(pageable);
+    public List<UserResponse> ranking() {
+        return userService.ranking();
     }
 
     @Operation(

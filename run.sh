@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 #
 # Levanta el stack de desarrollo de CatchThemAll:
-#   1. Postgres (docker compose)
-#   2. Microservicio Python de reconocimiento facial (gRPC)
-#   3. API Spring Boot (Maven)
-#   4. Carga de embeddings de private/famosos si hace falta
-#   5. Frontend Vite
+#   1. Microservicio Python de reconocimiento facial (gRPC)
+#   2. API Spring Boot (Maven)
+#   3. Carga de embeddings de private/famosos si hace falta
+#   4. Frontend Vite
+#
+# Toda la persistencia vive en Supabase: las credenciales se leen de
+# FacialRecognition/.env (las mismas que usa el servicio de reconocimiento).
+# FacialRecognition/.env.example documenta las variables necesarias.
 #
 # API y frontend escuchan en 0.0.0.0 para poder abrirlos desde el teléfono u
 # otra máquina de la red local.
@@ -19,7 +22,7 @@
 #   FRONTEND_PORT=5173
 #   VITE_API_PROXY_TARGET=http://127.0.0.1:8080
 #
-# Ctrl+C detiene API y frontend. Postgres queda corriendo para conservar datos.
+# Ctrl+C detiene API, frontend y reconocimiento facial.
 
 set -Eeuo pipefail
 
@@ -28,6 +31,7 @@ BACKEND_DIR="$ROOT_DIR/CatchThemAll"
 FRONTEND_DIR="$ROOT_DIR/Frontend"
 FACIAL_DIR="$ROOT_DIR/FacialRecognition"
 FACIAL_VENV="$FACIAL_DIR/.venv"
+ENV_FILE="$FACIAL_DIR/.env"
 FAMOUS_DIR="$ROOT_DIR/private/famosos"
 RUN_DIR="$ROOT_DIR/.run"
 BACKEND_LOG="$RUN_DIR/backend.log"
@@ -43,7 +47,6 @@ export VITE_API_PROXY_TARGET="${VITE_API_PROXY_TARGET:-http://127.0.0.1:${BACKEN
 BACKEND_PID=""
 FRONTEND_PID=""
 FACIAL_PID=""
-DB_STARTED=0
 CLEANED=0
 FACIAL_STARTED=0
 
@@ -68,10 +71,6 @@ fail() {
 
 need() {
   command -v "$1" >/dev/null 2>&1 || fail "Falta '$1'. Instalalo y volvé a intentarlo."
-}
-
-compose() {
-  (cd "$BACKEND_DIR" && docker compose -f docker-compose.yaml "$@")
 }
 
 port_in_use() {
@@ -118,9 +117,6 @@ cleanup() {
     wait 2>/dev/null || true
   fi
 
-  if [[ "$DB_STARTED" -eq 1 ]]; then
-    note "Postgres sigue corriendo. Para apagarlo: (cd CatchThemAll && docker compose down)"
-  fi
   exit "$status"
 }
 trap cleanup EXIT INT TERM HUP
@@ -187,8 +183,83 @@ detect_lan_ip() {
   fi
 }
 
-psql_db() {
-  compose exec -T postgres psql -U usuario -d catchthemall -v ON_ERROR_STOP=1 "$@"
+# Carga las credenciales de Supabase desde FacialRecognition/.env. Las
+# variables que ya estén en el entorno real tienen prioridad (mismo
+# comportamiento que python-dotenv en el servicio de reconocimiento).
+load_env_file() {
+  [[ -f "$ENV_FILE" ]] || return 0
+  local line key value
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ -z "$line" || "$line" == \#* || "$line" != *=* ]] && continue
+    key="${line%%=*}"
+    value="${line#*=}"
+    # Quita comillas envolventes (simples o dobles).
+    if [[ "$value" == \"*\" ]]; then value="${value#\"}"; value="${value%\"}"
+    elif [[ "$value" == \'*\' ]]; then value="${value#\'}"; value="${value%\'}"; fi
+    [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    [[ -n "${!key:-}" ]] && continue
+    export "$key=$value"
+  done < "$ENV_FILE"
+}
+
+check_supabase_env() {
+  local -a missing=()
+  local var
+  for var in SUPABASE_DB_HOST SUPABASE_DB_PORT SUPABASE_DB_NAME SUPABASE_DB_USER SUPABASE_DB_PASSWORD; do
+    [[ -z "${!var:-}" ]] && missing+=("$var")
+  done
+  if ((${#missing[@]} > 0)); then
+    fail "Faltan las variables ${missing[*]}. Definilas en el entorno o en ${ENV_FILE} (ver FacialRecognition/.env.example)."
+  fi
+}
+
+# Ejecuta SQL contra la misma base Supabase que usan la API y el servicio de
+# reconocimiento. Requiere el venv de Python (psycopg2); el SQL llega como
+# primer argumento y el resto como parámetros posicionales (%s en el SQL).
+db_sql() {
+  local sql="$1"
+  shift
+  (
+    cd "$FACIAL_DIR" &&
+    "$FACIAL_VENV/bin/python" - "$sql" "$@" <<'PY'
+import os
+import sys
+
+import psycopg2
+
+sql = sys.argv[1]
+params = sys.argv[2:]
+
+try:
+    connection = psycopg2.connect(
+        host=os.environ["SUPABASE_DB_HOST"],
+        port=os.environ["SUPABASE_DB_PORT"],
+        dbname=os.environ["SUPABASE_DB_NAME"],
+        user=os.environ["SUPABASE_DB_USER"],
+        password=os.environ["SUPABASE_DB_PASSWORD"],
+        sslmode=os.environ.get("SUPABASE_DB_SSLMODE", "require"),
+        connect_timeout=10,
+    )
+except psycopg2.Error as error:
+    print(f"No se pudo conectar con Supabase: {error}", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            if cursor.description is not None:
+                for row in cursor.fetchall():
+                    print("\t".join("" if value is None else str(value) for value in row))
+        connection.commit()
+    except psycopg2.Error as error:
+        print(f"La consulta contra Supabase falló: {error}", file=sys.stderr)
+        sys.exit(1)
+finally:
+    connection.close()
+PY
+  )
 }
 
 ensure_facial_venv() {
@@ -234,16 +305,12 @@ start_facial_service() {
 
 embedding_count() {
   local name="$1"
-  psql_db -v name="$name" -tA <<'SQL' 2>/dev/null | tr -d '[:space:]'
-SELECT count(*) FROM face_embeddings WHERE name = :'name';
-SQL
+  db_sql "SELECT count(*) FROM face_embeddings WHERE name = %s" "$name" 2>/dev/null | tr -d '[:space:]'
 }
 
 delete_embeddings() {
   local name="$1"
-  psql_db -v name="$name" >/dev/null <<'SQL'
-DELETE FROM face_embeddings WHERE name = :'name';
-SQL
+  db_sql "DELETE FROM face_embeddings WHERE name = %s" "$name" >/dev/null
 }
 
 ensure_famous() {
@@ -251,23 +318,18 @@ ensure_famous() {
   local category="$2"
   local type="$3"
 
-  psql_db \
-    -v name="$name" \
-    -v category="$category" \
-    -v type="$type" >/dev/null <<'SQL'
-INSERT INTO famous (famous_id, pokedex_number, name, category, type)
+  db_sql \
+    "INSERT INTO famous (famous_id, pokedex_number, name, category, type)
 SELECT gen_random_uuid(),
        COALESCE((SELECT MAX(pokedex_number) FROM famous), 0) + 1,
-       :'name',
-       :'category',
-       :'type'
-WHERE NOT EXISTS (SELECT 1 FROM famous WHERE name = :'name');
+       %s, %s, %s
+WHERE NOT EXISTS (SELECT 1 FROM famous WHERE name = %s);
 
 UPDATE famous
-SET category = :'category',
-    type = :'type'
-WHERE name = :'name';
-SQL
+SET category = %s,
+    type = %s
+WHERE name = %s" \
+    "$name" "$category" "$type" "$name" "$category" "$type" "$name" >/dev/null
 }
 
 load_famous_photos() {
@@ -315,7 +377,7 @@ load_famous_photos() {
   local photo
   for photo in "${photos[@]}"; do
     if ! curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
-      -F "image=@${photo}" --form-string "data=${name}" >/dev/null; then
+      -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
       fail "No se pudo cargar $(basename "$photo") para ${name}. Revisá ${FACIAL_LOG} y ${BACKEND_LOG}."
     fi
     note "  ✓ $(basename "$photo")"
@@ -329,8 +391,8 @@ load_famous_photos() {
 seed_famous_embeddings() {
   mkdir -p "$FAMOUS_DIR"
 
-  if [[ -z "$(psql_db -tAc "SELECT to_regclass('public.face_embeddings');" 2>/dev/null | tr -d '[:space:]')" ]]; then
-    fail "El servicio facial no creó la tabla face_embeddings. Revisá ${FACIAL_LOG}."
+  if [[ -z "$(db_sql "SELECT to_regclass('public.face_embeddings');" 2>/dev/null | tr -d '[:space:]')" ]]; then
+    fail "El servicio facial no creó la tabla face_embeddings en Supabase. Revisá ${FACIAL_LOG}."
   fi
 
   local found=0 dir
@@ -344,11 +406,10 @@ seed_famous_embeddings() {
   fi
 }
 
-for cmd in docker java node npm curl python3; do
+for cmd in java node npm curl python3; do
   need "$cmd"
 done
 
-docker info >/dev/null 2>&1 || fail "Docker no está corriendo o el usuario no tiene permisos."
 [[ -x "$BACKEND_DIR/mvnw" ]] || fail "No encontré $BACKEND_DIR/mvnw."
 [[ -d "$FACIAL_DIR" ]] || fail "No encontré $FACIAL_DIR."
 
@@ -370,31 +431,20 @@ if [[ ! -d "$FRONTEND_DIR/node_modules" ]]; then
   (cd "$FRONTEND_DIR" && npm install)
 fi
 
-log "Levantando Postgres..."
-compose up -d postgres
-DB_STARTED=1
-
-log "Esperando a que Postgres acepte conexiones..."
-DB_READY=0
-for _ in {1..60}; do
-  if compose exec -T postgres pg_isready -U usuario -d catchthemall >/dev/null 2>&1; then
-    DB_READY=1
-    break
-  fi
-  sleep 1
-done
-
-if [[ "$DB_READY" -ne 1 ]]; then
-  compose logs --tail=60 postgres || true
-  fail "Postgres no respondió a tiempo."
-fi
-note "Postgres listo en localhost:7777."
+log "Cargando credenciales de Supabase desde ${ENV_FILE}..."
+load_env_file
+check_supabase_env
+# La API espera una URL JDBC; si el entorno no trae una propia se arma con las
+# mismas variables que usa el servicio de reconocimiento facial.
+export SUPABASE_DB_URL="${SUPABASE_DB_URL:-jdbc:postgresql://${SUPABASE_DB_HOST}:${SUPABASE_DB_PORT}/${SUPABASE_DB_NAME}}"
 
 start_facial_service
 
 log "Arrancando API en ${BIND_HOST}:${BACKEND_PORT}..."
 # Job control: cada servicio queda en su propio grupo de procesos para poder
 # detener también los procesos hijos (Java de Spring Boot, Vite bajo npm).
+# La API toma las credenciales de Supabase del entorno (SUPABASE_DB_URL,
+# SUPABASE_DB_USER y SUPABASE_DB_PASSWORD, cargadas más arriba).
 set -m
 (
   cd "$BACKEND_DIR"
@@ -439,7 +489,7 @@ printf '  %sAPI:%s         %s\n' "$BOLD" "$RESET" "$LOCAL_API"
 printf '  %sSwagger:%s     %s/swagger-ui.html\n' "$BOLD" "$RESET" "$LOCAL_API"
 printf '  %sLogs:%s        %s, %s y %s\n' "$BOLD" "$RESET" "$BACKEND_LOG" "$FRONTEND_LOG" "$FACIAL_LOG"
 printf '  %sFotos:%s       %s/<Nombre>/ (ignorada por git)\n' "$BOLD" "$RESET" "$FAMOUS_DIR"
-printf '\n  %sCtrl+C detiene API, frontend y reconocimiento; Postgres queda corriendo.%s\n' "$DIM" "$RESET"
+printf '\n  %sCtrl+C detiene API, frontend y reconocimiento facial.%s\n' "$DIM" "$RESET"
 printf '  %sLa cámara necesita HTTPS o localhost; desde la IP de la LAN usá subida de archivo.%s\n\n' "$DIM" "$RESET"
 
 # Si cualquiera de los servicios se cae, cerramos el resto y salimos.

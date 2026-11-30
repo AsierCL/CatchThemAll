@@ -1,6 +1,11 @@
 # Logs del script de arranque
 .run/
 
+# Credenciales de Supabase: nunca se versionan (ver FacialRecognition/.env.example)
+.env
+.env.*
+!.env.example
+
 # Fotos privadas de famosos (no se versionan)
 private/
 

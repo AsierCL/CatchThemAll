@@ -5,8 +5,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -26,14 +24,14 @@ public interface UserRepository extends JpaRepository<User, UUID>{
 
     boolean existsByNameAndUserIdNot(String name, UUID userId);
 
-    Page<User> findAllByNameContainingIgnoreCaseOrderByNameAsc(String name, Pageable pageable);
+    List<User> findAllByNameContainingIgnoreCaseOrderByNameAsc(String name);
 
     @Query("""
             SELECT u
             FROM User u
             ORDER BY COALESCE(u.score, 0) DESC, u.name ASC
             """)
-    Page<User> findRanking(Pageable pageable);
+    List<User> findRanking();
 
     @Modifying
     @Query("""

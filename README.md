@@ -2,7 +2,7 @@
 
 Pokedex de famosos con capturas por reconocimiento facial. El proyecto tiene dos piezas:
 
-- `CatchThemAll/`: API REST en Spring Boot 4 (Java 25) con Postgres + pgvector.
+- `CatchThemAll/`: API REST en Spring Boot 4 (Java 25) con Supabase (Postgres + pgvector).
 - `FacialRecognition/`: microservicio Python expuesto por gRPC (`proto/capture.proto`) que calcula los
   embeddings de los rostros con InsightFace.
 
@@ -52,14 +52,20 @@ que ya no existe: `clean` lo resuelve.
    `path` y `details`.
 
 Los endpoints de capturas usan `multipart/form-data` con partes simples: `image` (archivo) más `name`
-(texto) en `POST /captures/{id}/identify`, y `image` más `data` (texto) en `POST /captures/create`.
+(texto), tanto en `POST /captures/{id}/identify` como en `POST /captures/create`.
 Los valores de enum viajan en minúsculas (`legendary`, `politic`, ...).
 
 ## Puesta en marcha
 
+Toda la persistencia vive en Supabase, así que lo primero son las credenciales. El servicio de
+reconocimiento facial las lee de `FacialRecognition/.env` (copialo desde `FacialRecognition/.env.example`);
+`run.sh` hace lo mismo y además exporta la URL JDBC para la API. Para arrancar la API a mano:
+
 ```bash
+export SUPABASE_DB_URL="jdbc:postgresql://<host>:<puerto>/<base>"
+export SUPABASE_DB_USER=...
+export SUPABASE_DB_PASSWORD=...
 cd CatchThemAll
-docker compose up -d postgres     # Postgres + pgvector en localhost:7777
 ./mvnw spring-boot:run            # API en localhost:8080
 ```
 
@@ -81,11 +87,12 @@ Desde la raíz del repo:
 ./run.sh
 ```
 
-Levanta Postgres, el microservicio de reconocimiento facial (creando el venv la primera vez), la API y
-Vite escuchando en `0.0.0.0`, así que también podés abrir la web desde el teléfono con
-`http://<IP-de-la-máquina>:5173`. Los logs quedan en `.run/backend.log`, `.run/frontend.log` y
-`.run/facial.log`; `Ctrl+C` detiene API, frontend y reconocimiento, y Postgres sigue corriendo. La cámara
-requiere HTTPS o `localhost`, por lo que desde la IP de la LAN solo funciona la subida de archivo.
+Carga las credenciales desde `FacialRecognition/.env` y levanta el microservicio de reconocimiento
+facial (creando el venv la primera vez), la API y Vite escuchando en `0.0.0.0`, así que también podés
+abrir la web desde el teléfono con `http://<IP-de-la-máquina>:5173`. Los logs quedan en
+`.run/backend.log`, `.run/frontend.log` y `.run/facial.log`; `Ctrl+C` detiene API, frontend y
+reconocimiento facial. La cámara requiere HTTPS o `localhost`, por lo que desde la IP de la LAN solo
+funciona la subida de archivo.
 
 Puertos configurables con `BACKEND_PORT`, `FRONTEND_PORT` y `FACIAL_PORT`; el host con `BIND_HOST`.
 
@@ -114,3 +121,14 @@ una foto no contiene exactamente una cara, la carga falla y el script muestra el
 
 Ver [`TODO.md`](TODO.md). La documentación describe el comportamiento actual, incluidas las
 inconsistencias que quedaron registradas ahí. Los arreglos van en una rama aparte de errores lógicos.
+
+### Cargar el seed a mano
+
+El seed apunta a Supabase (con las credenciales de `FacialRecognition/.env`):
+
+```bash
+PGPASSWORD='...' psql -h aws-0-eu-west-1.pooler.supabase.com -p 5432 -U postgres.<proyecto> -d postgres < script.sql
+```
+
+Ojo: `script.sql` sigue con pendientes abiertos (`BCRYPT_HASH` literal, `pokedex_number`
+duplicados, sin `ON CONFLICT`); ver la sección 7 de `TODO.md`.

@@ -2,7 +2,7 @@
 #!/usr/bin/env bash
 
 DIRECTORIO="./fotos de prueba"
-API="http://localhost:8080/captures/create"
+API="http://localhost:${BACKEND_PORT:-8080}/captures/create"
 
 if [[ ! -d "$DIRECTORIO" ]]; then
     echo "Error: no existe el directorio '$DIRECTORIO'"
@@ -30,7 +30,7 @@ while IFS= read -r -d '' imagen; do
         -w $'\n%{http_code}' \
         -X POST "$API" \
         -F "image=@${imagen}" \
-        -F "data={\"name\":\"${nombre}\"};type=application/json")
+        --form-string "name=${nombre}")
 
     codigo=$(printf '%s\n' "$respuesta" | tail -n 1)
     cuerpo=$(printf '%s\n' "$respuesta" | sed '$d')

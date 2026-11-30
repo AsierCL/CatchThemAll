@@ -3,21 +3,19 @@ package usc.enser.CatchThemAll.service.interfaces;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import tools.jackson.databind.JsonNode;
 import usc.enser.CatchThemAll.presentation.dto.UserResponse;
 import usc.enser.CatchThemAll.presentation.dto.UserPutUpdateRequest;
 
 public interface IUserService {
 
-    Page<UserResponse> findAll(Pageable pageable);
+    List<UserResponse> findAll();
 
-    Page<UserResponse> search(String name, Pageable pageable);
+    List<UserResponse> search(String name);
 
     UserResponse findById(UUID userId);
 
-    Page<UserResponse> ranking(Pageable pageable);
+    List<UserResponse> ranking();
 
     UserResponse putUpdate(UUID userId, UserPutUpdateRequest request);
 

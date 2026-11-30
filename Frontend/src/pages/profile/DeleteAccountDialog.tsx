@@ -17,7 +17,7 @@ interface DeleteAccountDialogProps {
 }
 
 /**
- * Baja de cuenta (`DELETE /users/{userId}`). Exige escribir el nombre del
+ * Baja de cuenta (`DELETE /users/me`). Exige escribir el nombre del
  * cazador para habilitar la confirmacion destructiva.
  */
 export function DeleteAccountDialog({ user, open, onClose, onLogout }: DeleteAccountDialogProps) {
@@ -42,7 +42,7 @@ export function DeleteAccountDialog({ user, open, onClose, onLogout }: DeleteAcc
     setServerError(null)
 
     try {
-      await usersApi.remove(user.userId)
+      await usersApi.remove()
       onClose()
       toast.success('Cuenta eliminada', 'Tu cuenta de cazador fue eliminada.')
       onLogout()

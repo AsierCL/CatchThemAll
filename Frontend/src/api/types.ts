@@ -75,16 +75,18 @@ export interface UserPutUpdateRequest {
   photoUrl: string
 }
 
+/**
+ * Envoltura `Page` de Spring Data: la API la serializa como
+ * `PageSerializationMode.VIA_DTO`, es decir `{ content, page: {...} }`.
+ */
 export interface PageResponse<T> {
   content: T[]
-  totalElements: number
-  totalPages: number
-  size: number
-  number: number
-  first: boolean
-  last: boolean
-  empty: boolean
-  numberOfElements: number
+  page: {
+    size: number
+    number: number
+    totalElements: number
+    totalPages: number
+  }
 }
 
 export type JsonPatchOperation =
