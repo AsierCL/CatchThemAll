@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 
 import usc.enser.CatchThemAll.config.CircuitBreakerConfig;
 import usc.enser.CatchThemAll.exception.ApiException;
@@ -81,8 +82,11 @@ public class CaptureServiceImpl implements ICaptureService {
                 .setName(famous.getName())
                 .build();
 
+        // Sin deadline, un cuelgue del servicio Python deja la petición (y el
+        // circuit breaker) colgados para siempre: DEADLINE_EXCEEDED se mapea
+        // a `504` en el handler.
         ListenableFuture<CaptureIdentifyResponse> futureResponse =
-                captureServiceStub.identify(identifyRequest);
+                captureServiceStub.withDeadlineAfter(60, TimeUnit.SECONDS).identify(identifyRequest);
 
         CompletableFuture<CaptureResponse> result = new CompletableFuture<>();
 
@@ -97,31 +101,19 @@ public class CaptureServiceImpl implements ICaptureService {
 
                     double similarity = response.getSimilarity();
 
-                    // Preparamos la captura, pero todavía no la guardamos.
-                    Captures capture = createCaptureIfCaptured(user, famous, similarity);
+                    // Preparamos la captura, pero todavía no la guardamos:
+                    // `finishFuture` decide si es primera (persiste y puntúa) o
+                    // repetida (no inserta otra fila).
+                    Captures capture = newCapture(user, famous, similarity);
 
-                    // finishFuture se encarga de guardar la captura y actualizar
-                    // la puntuación cuando corresponda. Se le pasa el nombre
-                    // canónico del famoso (el de la BD) para que espacios extra
-                    // en el parte `name` no anulen el puntaje.
+                    // Se le pasa el nombre canónico del famoso (el de la BD)
+                    // para que espacios extra en el parte `name` no anulen el
+                    // puntaje. Para una repetición la respuesta sale del objeto
+                    // sin guardar: `toHistoryResponse` calcula `captured`
+                    // contra la BD y ya sale `true`.
                     scoreService.finishFuture(famous.getName(), similarity, userId, capture);
 
-                    CaptureResponse captureResponse;
-
-                    if (capture != null) {
-                        captureResponse = toHistoryResponse(capture);
-                    } else {
-                        captureResponse = new CaptureResponse(
-                                null,
-                                famous.getFamousId(),
-                                famous.getName(),
-                                similarity,
-                                false,
-                                null
-                        );
-                    }
-
-                    result.complete(captureResponse);
+                    result.complete(toHistoryResponse(capture));
 
                 } catch (Exception e) {
                     result.completeExceptionally(e);
@@ -140,6 +132,9 @@ public class CaptureServiceImpl implements ICaptureService {
     }
 
     public CompletableFuture<CaptureCreationResponse> create(MultipartFile image, String name) throws IOException{
+        if (image == null || image.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "image is required");
+        }
 
         byte[] bytes = image.getBytes();
 
@@ -149,7 +144,7 @@ public class CaptureServiceImpl implements ICaptureService {
                 .build();
 
         ListenableFuture<CaptureCreationResponse> futureResponse =
-                captureServiceStub.create(creationRequest);
+                captureServiceStub.withDeadlineAfter(60, TimeUnit.SECONDS).create(creationRequest);
 
         CompletableFuture<CaptureCreationResponse> result = new CompletableFuture<>();
 
@@ -227,12 +222,12 @@ public class CaptureServiceImpl implements ICaptureService {
         return null;
     }
 
-    private Captures createCaptureIfCaptured(User user, Famous famous,
-                                             double similarity) {
-        /*if (!(similarity >= CAPTURE_SIMILARITY_THRESHOLD)) {
-            return null;
-        }*/
-
+    /**
+     * Captura nueva sin persistir. La aceptación de la foto la decide el
+     * servicio de reconocimiento (umbral 0.7 en Python, ver proto/capture.proto);
+     * Java no filtra por similitud: persiste lo que el servicio acepta.
+     */
+    private Captures newCapture(User user, Famous famous, double similarity) {
         Captures capture = new Captures();
         capture.setUser(user);
         capture.setFamous(famous);

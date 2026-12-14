@@ -29,8 +29,7 @@ public record CaptureResponse(
         @Schema(
                 description = """
                         Indica si el usuario ya tenia registrada esta captura **antes** de la peticion
-                        actual. La primera captura de un famoso devuelve `false`.
-                        Ver `TODO.md` en la raiz del repositorio.""",
+                        actual. La primera captura de un famoso devuelve `false`.""",
                 example = "false")
         boolean captured,
 

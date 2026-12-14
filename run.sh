@@ -3,12 +3,17 @@
 # Levanta el stack de desarrollo de CatchThemAll:
 #   1. Microservicio Python de reconocimiento facial (gRPC)
 #   2. API Spring Boot (Maven)
-#   3. Carga de embeddings de private/famosos si hace falta
+#   3. Carga de embeddings de private/famosos si hace falta (las fotos que
+#      fallan no tumban el stack: se acumulan, se resumen al final y la
+#      próxima ejecución las reintenta)
 #   4. Frontend Vite
 #
-# Toda la persistencia vive en Supabase: las credenciales se leen de
-# FacialRecognition/.env (las mismas que usa el servicio de reconocimiento).
-# FacialRecognition/.env.example documenta las variables necesarias.
+# La persistencia vive en Supabase por defecto; apuntando las variables
+# SUPABASE_DB_* al Postgres local de CatchThemAll/docker-compose.yaml (ver
+# README.md, "Base local con Docker") se puede probar todo en local.
+# Las credenciales se leen de FacialRecognition/.env si existe (las variables ya
+# exportadas en el entorno tienen prioridad). FacialRecognition/.env.example
+# documenta las variables necesarias.
 #
 # API y frontend escuchan en 0.0.0.0 para poder abrirlos desde el teléfono u
 # otra máquina de la red local.
@@ -20,6 +25,9 @@
 #   BIND_HOST=0.0.0.0
 #   BACKEND_PORT=8080
 #   FRONTEND_PORT=5173
+#   FACIAL_PORT=9090        (puerto gRPC del servicio de reconocimiento)
+#   FACIAL_GRPC_PORT       (puerto gRPC al que conecta la API; por defecto,
+#                           el mismo FACIAL_PORT)
 #   VITE_API_PROXY_TARGET=http://127.0.0.1:8080
 #
 # Ctrl+C detiene API, frontend y reconocimiento facial.
@@ -42,6 +50,10 @@ BIND_HOST="${BIND_HOST:-0.0.0.0}"
 BACKEND_PORT="${BACKEND_PORT:-8080}"
 FRONTEND_PORT="${FRONTEND_PORT:-5173}"
 FACIAL_PORT="${FACIAL_PORT:-9090}"
+# La API conecta con el servicio facial por gRPC: FACIAL_GRPC_PORT alimenta el
+# placeholder ${FACIAL_GRPC_PORT:9090} de application.properties y por defecto
+# es el mismo FACIAL_PORT (así mover uno solo mueve todo el circuito gRPC).
+export FACIAL_GRPC_PORT="${FACIAL_GRPC_PORT:-${FACIAL_PORT}}"
 export VITE_API_PROXY_TARGET="${VITE_API_PROXY_TARGET:-http://127.0.0.1:${BACKEND_PORT}}"
 
 BACKEND_PID=""
@@ -169,6 +181,59 @@ wait_for_tcp() {
   fail "$name no escuchó en el puerto ${port} en ${max_seconds}s."
 }
 
+# Healthcheck real del reconocimiento facial: usa el venv de Python y el
+# healthcheck gRPC estándar (grpcio-health-checking, en requirements.txt).
+# Devuelve 0 solo si el servidor responde SERVING para el servicio "" (el
+# estado global del servidor); cualquier error de conexión o de RPC cuenta
+# como "no saludable" y no imprime nada (el que llama decide el mensaje).
+facial_health() {
+  FACIAL_PORT="${FACIAL_PORT}" "$FACIAL_VENV/bin/python" -c '
+import os
+import sys
+
+import grpc
+from grpc_health.v1 import health_pb2, health_pb2_grpc
+
+try:
+    channel = grpc.insecure_channel("localhost:" + os.environ["FACIAL_PORT"])
+    try:
+        response = health_pb2_grpc.HealthStub(channel).Check(
+            health_pb2.HealthCheckRequest(service=""), timeout=5
+        )
+    finally:
+        channel.close()
+    healthy = response.status == health_pb2.HealthCheckResponse.SERVING
+except Exception:
+    healthy = False
+sys.exit(0 if healthy else 1)
+'
+}
+
+# Espera a que el reconocimiento facial recién arrancado pase el healthcheck
+# (el puerto TCP abierto no garantiza que el servicio gRPC esté listo).
+wait_for_facial_health() {
+  local pid="$1"
+  local max_seconds="$2"
+  local log_file="$3"
+  local i
+
+  for ((i = 0; i < max_seconds; i++)); do
+    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
+      printf '\n--- últimas líneas de %s ---\n' "$log_file" >&2
+      tail -n 80 "$log_file" >&2 || true
+      fail "El reconocimiento facial terminó antes de pasar el healthcheck."
+    fi
+    if facial_health; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  printf '\n--- últimas líneas de %s ---\n' "$log_file" >&2
+  tail -n 80 "$log_file" >&2 || true
+  fail "El reconocimiento facial no respondió SERVING al healthcheck en ${max_seconds}s."
+}
+
 detect_lan_ip() {
   if command -v ip >/dev/null 2>&1; then
     ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}'
@@ -285,17 +350,33 @@ ensure_facial_venv() {
 
 start_facial_service() {
   if port_in_use "$FACIAL_PORT"; then
-    note "El reconocimiento facial ya está escuchando en localhost:${FACIAL_PORT}; se reutiliza."
+    note "El puerto ${FACIAL_PORT} ya está ocupado; verificando que el proceso existente sea el servicio facial y esté saludable..."
+    # Un puerto abierto no basta: puede ser un binario viejo, con otro modelo
+    # u otra base. Se le exige el healthcheck gRPC (unos pocos reintentos para
+    # no fallar por una conexión todavía fría).
+    local i healthy=0
+    for ((i = 0; i < 5; i++)); do
+      if facial_health; then
+        healthy=1
+        break
+      fi
+      sleep 1
+    done
+    if [[ "$healthy" -ne 1 ]]; then
+      fail "El proceso que ya escucha en localhost:${FACIAL_PORT} no pasa el healthcheck gRPC del reconocimiento facial (se espera SERVING). Parece un proceso viejo o distinto: matalo vos (p. ej. pkill -f capture_service.server) y volvé a ejecutar ./run.sh, o usá FACIAL_PORT=otro puerto. No lo cierro desde acá porque no es un proceso que haya arrancado este script."
+    fi
+    note "El reconocimiento facial ya está escuchando y saludable en localhost:${FACIAL_PORT}; se reutiliza."
     FACIAL_STARTED=0
     return
   fi
 
-  ensure_facial_venv
   log "Arrancando reconocimiento facial en localhost:${FACIAL_PORT}..."
   set -m
   (
     cd "$FACIAL_DIR"
     export PYTHONPATH="$FACIAL_DIR/src"
+    # server.py lee FACIAL_PORT para decidir dónde escuchar.
+    export FACIAL_PORT
     exec "$FACIAL_VENV/bin/python" -m capture_service.server
   ) >"$FACIAL_LOG" 2>&1 &
   FACIAL_PID=$!
@@ -309,10 +390,15 @@ embedding_count() {
 }
 
 SEED_TOKEN=""
+PHOTOS_LOADED=0
+PHOTOS_FAILED=()
 
 # La carga de muestras (`POST /captures/create`) exige autenticacion. run.sh usa
 # una cuenta "seed" propia: la contraseña se genera una sola vez y queda en
 # $RUN_DIR/seed-credentials (`.run/` esta ignorado por git).
+# Devuelve 0 con token en mano o 1 si no se pudo autenticar/crear la cuenta;
+# no mata el stack: decide el que llama (antes de empezar la carga es fatal,
+# en el reintento de una foto solo cuenta como foto fallida).
 seed_login() {
   local force="${1:-}"
   if [[ -n "$SEED_TOKEN" && "$force" != "force" ]]; then
@@ -320,7 +406,7 @@ seed_login() {
   fi
   SEED_TOKEN=""
 
-  local creds password response
+  local creds password="" response
   creds="$RUN_DIR/seed-credentials"
   if [[ -f "$creds" ]]; then
     password="$(sed -n 's/^SEED_PASSWORD=//p' "$creds" | head -n 1)"
@@ -332,19 +418,23 @@ seed_login() {
   fi
 
   log "Autenticando la cuenta seed para la carga de muestras..."
-  response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/login" \
+  if ! response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/login" \
     -H "Content-Type: application/json" \
-    -d "{\"name\":\"seed\",\"password\":\"${password}\"}")"
+    -d "{\"name\":\"seed\",\"password\":\"${password}\"}")"; then
+    return 1
+  fi
   SEED_TOKEN="$(printf '%s' "$response" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
 
   if [[ -z "$SEED_TOKEN" ]]; then
     # Aun no existe: registrarla (y quedarse con su token).
-    response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/register" \
+    if ! response="$(curl -sS --max-time 15 -X POST "http://127.0.0.1:${BACKEND_PORT}/auth/register" \
       -H "Content-Type: application/json" \
-      -d "{\"name\":\"seed\",\"password\":\"${password}\",\"email\":\"seed@catchthemall.local\",\"birthDate\":\"2000-01-01\"}")"
+      -d "{\"name\":\"seed\",\"password\":\"${password}\",\"email\":\"seed@catchthemall.local\",\"birthDate\":\"2000-01-01\"}")"; then
+      return 1
+    fi
     SEED_TOKEN="$(printf '%s' "$response" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
     if [[ -z "$SEED_TOKEN" ]]; then
-      fail "No se pudo crear ni autenticar la cuenta seed. Revisá ${BACKEND_LOG}."
+      return 1
     fi
   fi
 }
@@ -371,6 +461,26 @@ SET category = %s,
     type = %s
 WHERE name = %s" \
     "$name" "$category" "$type" "$name" "$category" "$type" "$name" >/dev/null
+}
+
+# Sube una foto de un famoso a /captures/create. El token de acceso vive 15
+# minutos: en cargas largas puede vencer a mitad de trabajo, así que si el
+# primer intento falla se re-autentica y se reintenta esa foto una sola vez.
+# Devuelve 0 si la foto quedó cargada y 1 si no (decidir si es fatal es
+# asunto del que llama; una foto fallida nunca tumba el stack).
+upload_famous_photo() {
+  local photo="$1"
+  local name="$2"
+
+  if curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
+    -H "Authorization: Bearer ${SEED_TOKEN}" \
+    -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
+    return 0
+  fi
+  seed_login force || return 1
+  curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
+    -H "Authorization: Bearer ${SEED_TOKEN}" \
+    -F "image=@${photo}" --form-string "name=${name}" >/dev/null
 }
 
 load_famous_photos() {
@@ -414,28 +524,36 @@ load_famous_photos() {
 
   log "Cargando ${#photos[@]} foto(s) de ${name}..."
   delete_embeddings "$name"
-  seed_login
+  # Sin cuenta seed no se puede cargar ninguna foto: eso sí es fatal (la API
+  # está arriba pero no autentica), y se corta antes del bucle de fotos.
+  seed_login || fail "No se pudo autenticar la cuenta seed para cargar fotos de ${name}. Revisá ${BACKEND_LOG}."
 
+  local -a failed=()
   local photo
   for photo in "${photos[@]}"; do
-    if ! curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
-      -H "Authorization: Bearer ${SEED_TOKEN}" \
-      -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
-      # El token de acceso vive 15 minutos: en cargas largas puede vencer a
-      # mitad de trabajo. Re-autenticar y reintentar esa foto una sola vez.
-      seed_login force
-      if ! curl -fsS --max-time 60 -X POST "http://127.0.0.1:${BACKEND_PORT}/captures/create" \
-        -H "Authorization: Bearer ${SEED_TOKEN}" \
-        -F "image=@${photo}" --form-string "name=${name}" >/dev/null; then
-        fail "No se pudo cargar $(basename "$photo") para ${name}. Revisá ${FACIAL_LOG} y ${BACKEND_LOG}."
-      fi
+    if upload_famous_photo "$photo" "$name"; then
+      PHOTOS_LOADED=$((PHOTOS_LOADED + 1))
+      note "  ✓ $(basename "$photo")"
+    else
+      # Una foto que falla (sin cara, ilegible, etc.) no tumba el stack: se
+      # acumula y se sigue con el resto.
+      failed+=("$(basename "$photo")")
+      PHOTOS_FAILED+=("${name}/$(basename "$photo")")
+      note "  ✗ $(basename "$photo") de ${name}"
     fi
-    note "  ✓ $(basename "$photo")"
   done
 
   count="$(embedding_count "$name" || true)"
-  printf '%s\n' "$hash" >"$marker"
-  note "Embeddings de ${name}: ${count:-0}."
+  if ((${#failed[@]} > 0)); then
+    log "Atención: ${#failed[@]} de ${#photos[@]} fotos de ${name} fallaron: ${failed[*]}."
+    # Sin el marcador, la próxima ejecución reintenta todas las fotos de este
+    # famoso (los embeddings que sí cargaron se reemplazan al reintentar).
+    note "No se marca ${name} como cargado; la próxima ejecución lo reintenta."
+  else
+    # El marcador solo se escribe con la carga completa del famoso.
+    printf '%s\n' "$hash" >"$marker"
+  fi
+  note "Embeddings de ${name}: ${count:-0} ($((${#photos[@]} - ${#failed[@]}))/${#photos[@]} fotos)."
 }
 
 seed_famous_embeddings() {
@@ -478,27 +596,33 @@ mkdir -p "$RUN_DIR"
 
 if [[ ! -d "$FRONTEND_DIR/node_modules" ]]; then
   log "Instalando dependencias del frontend (primera vez)..."
-  (cd "$FRONTEND_DIR" && npm install)
+  (cd "$FRONTEND_DIR" && npm ci)
 fi
 
-log "Cargando credenciales de Supabase desde ${ENV_FILE}..."
+if [[ -f "$ENV_FILE" ]]; then
+  log "Cargando credenciales de Supabase desde ${ENV_FILE}..."
+fi
 load_env_file
 check_supabase_env
 # La API espera una URL JDBC; si el entorno no trae una propia se arma con las
 # mismas variables que usa el servicio de reconocimiento facial.
 export SUPABASE_DB_URL="${SUPABASE_DB_URL:-jdbc:postgresql://${SUPABASE_DB_HOST}:${SUPABASE_DB_PORT}/${SUPABASE_DB_NAME}}"
 
+# El venv se necesita para arrancar el servicio Y para verificar por healthcheck
+# a un proceso que ya estuviera escuchando (además del SQL de la carga), así
+# que se prepara siempre, también cuando el puerto está ocupado.
+ensure_facial_venv
 start_facial_service
 
 log "Arrancando API en ${BIND_HOST}:${BACKEND_PORT}..."
 # Job control: cada servicio queda en su propio grupo de procesos para poder
 # detener también los procesos hijos (Java de Spring Boot, Vite bajo npm).
 # La API toma las credenciales de Supabase del entorno (SUPABASE_DB_URL,
-# SUPABASE_DB_USER y SUPABASE_DB_PASSWORD, cargadas más arriba).
+# SUPABASE_DB_USER y SUPABASE_DB_PASSWORD, cargadas más arriba) y el puerto
+# gRPC del servicio facial de FACIAL_GRPC_PORT (exportado más arriba).
 set -m
 (
   cd "$BACKEND_DIR"
-  export SPRING_DOCKER_COMPOSE_ENABLED=false
   exec ./mvnw -ntp spring-boot:run \
     -Dspring-boot.run.arguments="--server.address=${BIND_HOST} --server.port=${BACKEND_PORT}"
 ) >"$BACKEND_LOG" 2>&1 &
@@ -518,10 +642,22 @@ wait_for_http "La API" "http://127.0.0.1:${BACKEND_PORT}/v3/api-docs" "$BACKEND_
 if [[ -n "$FACIAL_PID" ]]; then
   log "Esperando al reconocimiento facial..."
   wait_for_tcp "El reconocimiento facial" "$FACIAL_PORT" "$FACIAL_PID" 300 "$FACIAL_LOG"
+  # Puerto TCP abierto no es "listo": se exige el healthcheck gRPC.
+  log "Verificando el healthcheck del reconocimiento facial..."
+  wait_for_facial_health "$FACIAL_PID" 60 "$FACIAL_LOG"
 fi
 
 log "Cargando fotos de famosos desde private/famosos..."
 seed_famous_embeddings
+
+# Resumen de la carga: las fotos fallidas no tumbaron el stack, pero quedan
+# registradas (famoso + archivo) para que se sepa qué revisar.
+if ((${#PHOTOS_FAILED[@]} > 0)); then
+  log "Carga de fotos: ${PHOTOS_LOADED} cargadas, ${#PHOTOS_FAILED[@]} fallidas: ${PHOTOS_FAILED[*]}"
+  note "Los famosos con fallos no quedaron marcados; la próxima ejecución reintenta su carga."
+else
+  note "Carga de fotos: ${PHOTOS_LOADED} cargadas, 0 fallidas."
+fi
 
 log "Esperando al frontend..."
 wait_for_http "El frontend" "http://127.0.0.1:${FRONTEND_PORT}/" "$FRONTEND_PID" 45 "$FRONTEND_LOG"

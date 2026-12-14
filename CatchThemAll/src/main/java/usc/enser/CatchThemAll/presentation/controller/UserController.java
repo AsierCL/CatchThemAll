@@ -81,8 +81,7 @@ public class UserController {
                     Usuarios ordenados por puntaje descendente y, a igual puntaje, por nombre.
 
                     > La respuesta se sirve desde cache, asi que el ranking puede no reflejar los puntos
-                    > sumados en ese lapso. La vigencia esta en la seccion de cache del documento, y el punto
-                    > esta abierto en `TODO.md`.
+                    > sumados en ese lapso. La vigencia esta en la seccion de cache del documento.
                     """)
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Ranking de usuarios"),
@@ -137,9 +136,15 @@ public class UserController {
     @Operation(
             operationId = "getUserFull",
             summary = "Consultar un usuario con detalle",
-            description = "Igual que `GET /users/{id}` pero devuelve la vista completa, con `photoUrl` y `description`.")
+            description = """
+                    Igual que `GET /users/{id}` pero devuelve la vista completa, con `photoUrl` y
+                    `description`. A diferencia de la vista basica, exige autenticacion.
+                    """,
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Usuario encontrado"),
+            @ApiResponse(responseCode = "401", description = "Falta el token o es invalido",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "400", description = "Identificador con formato invalido",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "404", description = "El usuario no existe",
@@ -159,18 +164,20 @@ public class UserController {
                     Reemplaza el perfil del usuario autenticado: los tres campos del cuerpo son
                     obligatorios y el nombre tiene que seguir siendo unico. Solo se puede modificar el
                     perfil propio.
-
-                    > La ruta es `/users/me`, pero el handler todavia declara un `@PathVariable` que la
-                    > ruta no provee, asi que hoy toda peticion termina en `500`. Ver `TODO.md` en la
-                    > raiz del repositorio.
                     """,
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Perfil reemplazado",
                     content = @Content(schema = @Schema(implementation = UserResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Falta el token o es invalido",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "409", description = "El nombre ya esta en uso",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "415", description = "Content-Type no soportado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
-            @ApiResponse(responseCode = "500", description = "El handler no puede resolver el `id` del path y falla antes de tocar el perfil",
+            @ApiResponse(responseCode = "429", description = "Demasiadas ediciones; esperar el `Retry-After`",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "500", description = "Error inesperado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PutMapping("/me")
@@ -189,10 +196,6 @@ public class UserController {
                     campos que cambian, y el nombre resultante no puede quedar vacio ni duplicado.
 
                     El `Content-Type` tiene que ser `application/json-patch+json`.
-
-                    > La ruta es `/users/me`, pero el handler todavia declara un `@PathVariable` que la
-                    > ruta no provee, asi que hoy toda peticion termina en `500`. Ver `TODO.md` en la
-                    > raiz del repositorio.
                     """,
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     required = true,
@@ -206,9 +209,13 @@ public class UserController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Perfil parcheado",
                     content = @Content(schema = @Schema(implementation = UserResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Falta el token o es invalido",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "415", description = "Content-Type distinto de `application/json-patch+json`",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
-            @ApiResponse(responseCode = "500", description = "El handler no puede resolver el `id` del path y falla antes de tocar el perfil",
+            @ApiResponse(responseCode = "429", description = "Demasiadas ediciones; esperar el `Retry-After`",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "500", description = "Error inesperado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PatchMapping(
@@ -223,20 +230,21 @@ public class UserController {
 
     @Operation(
             operationId = "deleteUser",
-            summary = "Eliminar un usuario",
+            summary = "Eliminar la cuenta propia",
             description = """
-                    Elimina la cuenta junto con sus capturas y sus amistades. No verifica que el usuario
-                    autenticado coincida con `{id}`.
-                    """)
+                    Elimina la cuenta resuelta del token JWT, junto con sus capturas, sus amistades y
+                    sus refresh tokens.
+                    """,
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Usuario eliminado"),
-            @ApiResponse(responseCode = "400", description = "Identificador con formato invalido",
+            @ApiResponse(responseCode = "401", description = "Falta el token o es invalido",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "404", description = "El usuario no existe",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @DeleteMapping("/me")
-    public ResponseEntity<Void> delete() throws AccessDeniedException {
+    public ResponseEntity<Void> delete() {
         userService.delete(currentUserService.getCurrentUserId());
         return ResponseEntity.noContent().build();
     }

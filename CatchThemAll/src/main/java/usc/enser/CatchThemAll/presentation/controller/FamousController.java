@@ -47,8 +47,7 @@ public class FamousController {
                     (`collectorCount`).
 
                     > La respuesta se sirve desde cache, asi que `captureCount` y `collectorCount` pueden
-                    > quedar desactualizados. La vigencia esta en la seccion de cache del documento, y el
-                    > punto esta abierto en `TODO.md` en la raiz del repositorio.
+                    > quedar desactualizados. La vigencia esta en la seccion de cache del documento.
                     """)
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Listado de famosos"),

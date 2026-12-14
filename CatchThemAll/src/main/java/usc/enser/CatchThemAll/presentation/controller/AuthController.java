@@ -44,6 +44,8 @@ public class AuthController {
             @ApiResponse(responseCode = "401", description = "Usuario o contrasena incorrectos",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "415", description = "Content-Type no soportado",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "429", description = "Demasiados intentos; esperar el `Retry-After`",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PostMapping("/login")
@@ -60,12 +62,14 @@ public class AuthController {
                     iniciar sesion despues del registro. El nombre y el email son unicos.
                     """)
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Cuenta creada: token emitido"),
+            @ApiResponse(responseCode = "201", description = "Cuenta creada: token emitido"),
             @ApiResponse(responseCode = "400", description = "Cuerpo invalido o campos faltantes",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "409", description = "El nombre o el email ya estan en uso",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "415", description = "Content-Type no soportado",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "429", description = "Demasiados registros; esperar el `Retry-After`",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PostMapping("/register")
@@ -95,6 +99,8 @@ public class AuthController {
             @ApiResponse(responseCode = "404", description = "El refresh token no existe o ya fue usado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "415", description = "Content-Type no soportado",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "429", description = "Demasiadas renovaciones; esperar el `Retry-After`",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class)))
     })
     @PostMapping("/refresh")

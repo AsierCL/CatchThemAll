@@ -6,6 +6,7 @@ import '@fontsource/silkscreen/700.css'
 import './index.css'
 import { App } from './App'
 import { AuthProvider } from './auth/AuthContext'
+import { ErrorBoundary } from './components/layout/ErrorBoundary'
 import { ToastProvider } from './components/ui/Toast'
 
 createRoot(document.getElementById('root')!).render(
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

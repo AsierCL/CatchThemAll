@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { capturesApi } from '../../api/endpoints'
 import type { CaptureResponse } from '../../api/types'
-import { Badge } from '../../components/ui/Badge'
 import { ButtonLink } from '../../components/ui/ButtonLink'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/ui/Feedback'
 import { Pagination } from '../../components/ui/Pagination'
@@ -48,9 +47,6 @@ function CaptureRow({ capture }: { capture: CaptureResponse }) {
             {formatRelative(capture.timestamp)}
           </p>
         </div>
-        <Badge tone={capture.captured ? 'neutral' : 'brand'}>
-          {capture.captured ? 'Repetida' : 'Nueva'}
-        </Badge>
       </div>
 
       <ProgressBar
@@ -83,7 +79,7 @@ export function MyPokedexPage() {
         <p className="label-pixel">Historial propio</p>
         <h1 className="font-pixel text-xl text-ink-900 sm:text-2xl">Mi Pokédex</h1>
         <p className="max-w-xl text-sm leading-relaxed text-ink-500">
-          El registro de tus capturas, con la similitud de cada intento.
+          Los famosos que ya capturaste, con la similitud de cada captura.
         </p>
       </header>
 
@@ -119,7 +115,7 @@ export function MyPokedexPage() {
                 <h2 className="font-pixel text-lg text-ink-900">Historial</h2>
                 <ul className="space-y-3">
                   {pagination.pageItems.map((capture) => (
-                    <CaptureRow key={capture.captureId} capture={capture} />
+                    <CaptureRow key={capture.captureId ?? capture.famousId} capture={capture} />
                   ))}
                 </ul>
                 <Pagination

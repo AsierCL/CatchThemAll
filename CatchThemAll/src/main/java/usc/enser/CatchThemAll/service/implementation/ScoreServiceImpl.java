@@ -30,13 +30,14 @@ public class ScoreServiceImpl implements IScoreService {
     @Transactional
     @CacheEvict(cacheNames = {"ranking", "famous", "captures"}, allEntries = true)
     public void finishFuture(String name, double similarity, UUID id, Captures capture) {
-        // El puntaje solo se suma con la primera captura de ese famoso (contrato
-        // de `POST /captures/{id}/identify`); repetir la misma foto no farma.
+        // Una Pokédex guarda una entrada por famoso: la primera captura persiste
+        // y puntúa; repetir la identificación no infla el historial ni farma.
         boolean firstCapture = !captureRepository.existsByFamousAndUser(capture.getFamous(), capture.getUser());
-        captureRepository.save(capture);
-        if (firstCapture) {
-            updateScore(name, similarity, id);
+        if (!firstCapture) {
+            return;
         }
+        captureRepository.save(capture);
+        updateScore(name, similarity, id);
     }
 
     private void updateScore(String name, double similarity, UUID id) {

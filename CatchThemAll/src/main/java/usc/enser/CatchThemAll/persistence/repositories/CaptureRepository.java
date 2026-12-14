@@ -15,8 +15,6 @@ import usc.enser.CatchThemAll.persistence.entities.User;
 
 public interface CaptureRepository extends JpaRepository<Captures, UUID>{
 
-    List<Captures> findByFamous(Famous famous);
-
     @Query("""
             SELECT c.famous.famousId AS famousId,
                    COUNT(c) AS captureCount,
@@ -43,13 +41,5 @@ public interface CaptureRepository extends JpaRepository<Captures, UUID>{
     boolean existsByFamousAndUser(Famous famous, User user);
 
     boolean existsByFamousAndUserAndTimestampBefore(Famous famous, User user, Timestamp timestamp);
-
-    @Query("""
-        SELECT c
-        FROM Captures c
-        WHERE c.famous = :famous
-          AND c.user = :user
-    """)
-    Optional<Captures> findByCaptureFamousAndUser(Famous famous, User user);
 
 }

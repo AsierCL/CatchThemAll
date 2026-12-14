@@ -62,8 +62,10 @@ public class SecurityConfig {
                 // `GET /users/me` necesita token y debe evaluarse antes que
                 // la plantilla genérica `/users/{id}`, que también lo matchea.
                 .requestMatchers(HttpMethod.GET, "/users/me").authenticated()
+                // La vista completa (`/users/{id}/full`) no esta aca: exige token.
                 .requestMatchers(HttpMethod.GET,
-                        "/users", "/users/ranking", "/users/{id}", "/users/{id}/friends/**").permitAll()
+                        "/users", "/users/ranking", "/users/{id}",
+                        "/users/{id}/friends/**").permitAll()
                 // Documentación (proyecto académico: abierta).
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // Operación básica.

@@ -31,14 +31,16 @@ export interface UserResponseBasic {
 
 /** `UserResponse_Full`: la vista propia y la de una amistad, con `description`. */
 export interface UserResponseFull extends UserResponseBasic {
-  description: string
+  /** Puede ser `null` si el usuario la borró con PATCH. */
+  description: string | null
 }
 
 /** Un perfil publico puede venir en cualquiera de las dos vistas. */
 export type UserResponse = UserResponseBasic | UserResponseFull
 
 export interface CaptureResponse {
-  captureId: string
+  /** `null` cuando la captura es repetida: no se persiste una fila nueva. */
+  captureId: string | null
   famousId: string
   famousName: string
   /** Similitud coseno entre la foto y las muestras del famoso, de 0 a 1. */

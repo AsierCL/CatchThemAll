@@ -30,8 +30,8 @@ cd CatchThemAll
 ```
 
 El perfil `openapi` (`src/main/resources/application-openapi.properties`) levanta una base H2 en
-memoria en el puerto `18080` y desactiva el soporte de docker-compose, así que **no** hace falta el
-Postgres de desarrollo ni el servicio gRPC para generar la documentación.
+memoria en el puerto `18080`, así que **no** hace falta Supabase ni el servicio gRPC para generar
+la documentación.
 
 Si el build falla en la fase de `test` con clases viejas en `target/`, es porque quedó compilado algo
 que ya no existe: `clean` lo resuelve.
@@ -43,7 +43,8 @@ que ya no existe: `clean` lo resuelve.
 2. Enviar el JWT como `Authorization: Bearer <token>` en las operaciones protegidas: perfil propio
    (`GET`/`PUT`/`PATCH`/`DELETE /users/me`), amistades (`POST`/`DELETE` de `/users/{id}/friends`) y
    capturas (`identify`, `create` e historial propio). El resto (catálogo de famosos, ranking,
-   perfiles y búsqueda de usuarios) es lectura pública.
+   perfiles básicos y búsqueda de usuarios) es lectura pública; la vista completa del perfil
+   (`GET /users/{id}/full`) exige token.
 3. Cuando el JWT vence, `POST /auth/refresh` lo renueva enviando el `refreshToken`. El refresh token
    se **rota** en cada llamada: el que se envió queda inválido y hay que guardar el nuevo. Reutilizar
    uno viejo devuelve `404`; uno vencido devuelve `401` y obliga a iniciar sesión otra vez.
@@ -59,7 +60,8 @@ Los valores de enum viajan en minúsculas (`legendary`, `politic`, ...).
 
 ## Puesta en marcha
 
-Toda la persistencia vive en Supabase, así que lo primero son las credenciales. El servicio de
+La persistencia vive en Supabase (o en un Postgres local con pgvector, ver «Base local con
+Docker» más abajo), así que lo primero son las credenciales. El servicio de
 reconocimiento facial las lee de `FacialRecognition/.env` (copialo desde `FacialRecognition/.env.example`);
 `run.sh` hace lo mismo y además exporta la URL JDBC para la API. Para arrancar la API a mano:
 
@@ -80,6 +82,38 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 PYTHONPATH=src .venv/bin/python -m capture_service.server
 ```
+
+### Base local con Docker (para pruebas)
+
+`CatchThemAll/docker-compose.yaml` levanta un Postgres 16 con pgvector en `localhost:7777`
+(base `catchthemall`, usuario `usuario`, contraseña `password123`):
+
+```bash
+cd CatchThemAll
+docker compose up -d          # espera a que el contenedor esté "healthy"
+cd ..
+```
+
+Con la base arriba, se apuntan las variables al Postgres local y se levanta el stack:
+
+```bash
+export SUPABASE_DB_HOST=localhost
+export SUPABASE_DB_PORT=7777
+export SUPABASE_DB_NAME=catchthemall
+export SUPABASE_DB_USER=usuario
+export SUPABASE_DB_PASSWORD=password123
+export SUPABASE_DB_SSLMODE=disable
+./run.sh
+```
+
+El esquema lo crea Hibernate al arrancar la API (`ddl-auto=update`) y la tabla `face_embeddings`
+la crea el servicio de reconocimiento. Para cargar los datos de ejemplo en la base local:
+
+```bash
+PGPASSWORD=password123 psql -h localhost -p 7777 -U usuario -d catchthemall < script.sql
+```
+
+`docker compose down` detiene la base; `docker compose down -v` borra también los datos.
 
 ### Arranque rápido de todo el stack
 
@@ -123,11 +157,6 @@ llamada `seed` para la carga: su contraseña se genera al azar y queda en `.run/
 (ignorado por git, con permisos 600). La cuenta aparece en el ranking con puntaje 0.
 
 
-## Pendientes conocidos
-
-Ver [`TODO.md`](TODO.md). La documentación describe el comportamiento actual, incluidas las
-inconsistencias que quedaron registradas ahí. Los arreglos van en una rama aparte de errores lógicos.
-
 ### Cargar el seed a mano
 
 El seed apunta a Supabase (con las credenciales de `FacialRecognition/.env`):
@@ -136,5 +165,6 @@ El seed apunta a Supabase (con las credenciales de `FacialRecognition/.env`):
 PGPASSWORD='...' psql -h aws-0-eu-west-1.pooler.supabase.com -p 5432 -U postgres.<proyecto> -d postgres < script.sql
 ```
 
-Ojo: `script.sql` sigue con pendientes abiertos (`BCRYPT_HASH` literal, `pokedex_number`
-duplicados, sin `ON CONFLICT`); ver la sección 7 de `TODO.md`.
+La contraseña de todos los usuarios del seed es `catchthemall` (login por nombre, p. ej. `Izan`;
+la búsqueda del login distingue mayúsculas y minúsculas).
+El script es re-ejecutable (`ON CONFLICT DO NOTHING`) y trae fotos de perfil de ejemplo.

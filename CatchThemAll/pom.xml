@@ -135,6 +135,9 @@
 							<profiles>
 								<profile>openapi</profile>
 							</profiles>
+							<!-- El arranque puede superar los 30 s por defecto en
+							     maquinas lentas: 240 intentos x 500 ms = 2 min. -->
+							<maxAttempts>240</maxAttempts>
 						</configuration>
 					</execution>
 					<execution>
@@ -191,6 +194,9 @@
 			<plugin>
 				<groupId>io.github.ascopes</groupId>
 				<artifactId>protobuf-maven-plugin</artifactId>
+				<!-- Fijada para que el build sea reproducible (sin version
+				     resuelve la ultima por metadatos). -->
+				<version>5.1.8</version>
 			</plugin>
 		</plugins>
 	</build>

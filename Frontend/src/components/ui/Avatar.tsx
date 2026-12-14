@@ -34,13 +34,15 @@ interface AvatarProps {
 }
 
 /**
- * Retrato con marco duro. `photoUrl` viaja en la vista `Basic` y puede ser `null`;
- * en ese caso se muestra un bloque de iniciales con color estable por nombre.
+ * Retrato con marco duro. `photoUrl` viaja en la vista `Basic` y puede ser `null` o
+ * cadena vacia (asi lo persiste el backend al quitar la foto); en ese caso se muestra
+ * un bloque de iniciales con color estable por nombre.
  */
 export function Avatar({ name, photoUrl, size = 'md', className, loading = 'lazy' }: AvatarProps) {
   const base = cx('shrink-0 border-2 object-cover', SIZES[size], className)
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
-  const showPhoto = photoUrl !== null && photoUrl !== undefined && photoUrl !== failedPhoto
+  // La cadena vacia cuenta como foto ausente, igual que null o undefined.
+  const showPhoto = Boolean(photoUrl) && photoUrl !== failedPhoto
 
   if (showPhoto && photoUrl) {
     return (

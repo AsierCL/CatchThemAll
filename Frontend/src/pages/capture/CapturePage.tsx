@@ -207,7 +207,7 @@ export function CapturePage() {
           setCameraError('No pudimos generar la foto. Probá otra vez.')
           return
         }
-        applyImage(blob, 'captura-camara.png')
+        applyImage(blob, 'captura-camara.jpg')
         toast.success('Foto capturada', 'Revisá el encuadre y confirmá la captura.')
       },
       'image/jpeg',

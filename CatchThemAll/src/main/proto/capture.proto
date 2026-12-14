@@ -1,3 +1,13 @@
+// Servicio de reconocimiento facial (gRPC).
+//
+// Decisión de diseño: los umbrales viven en Python (service.py) y Java
+// persiste lo que el servicio acepta.
+//   * identify acepta la foto con similitud >= 0.7 frente a las muestras; si
+//     la coincidencia es >= 0.85 guarda esa foto como muestra extra
+//     (auto-aprendizaje best-effort: si falla el guardado, la captura sigue).
+//   * create guarda siempre la muestra indicada y exige exactamente una cara.
+//   * Una foto sin exactamente una cara responde FAILED_PRECONDITION (422 en
+//     la API REST).
 
 syntax = "proto3";
 

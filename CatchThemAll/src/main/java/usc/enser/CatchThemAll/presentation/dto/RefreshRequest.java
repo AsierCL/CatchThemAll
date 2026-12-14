@@ -16,7 +16,7 @@ public record RefreshRequest(
                 description = """
                         Refresh token vigente. Se rota en cada llamada: el enviado queda invalido y la
                         respuesta trae uno nuevo.""",
-                example = "2b1f9c4e-7d3a-4c58-9a61-0e2d4b8c1f73",
+                example = "dGhpcy1pcy1hLTQzLWNoYXJhY3Rlci1iYXNlNjR1cmwtdG9rZW4",
                 requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull
         @NotBlank

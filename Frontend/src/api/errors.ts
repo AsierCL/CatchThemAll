@@ -25,12 +25,17 @@ const STATUS_COPY: Record<number, StatusCopy> = {
   401: { title: 'Sesión no válida', message: 'Tu sesión venció o las credenciales no son correctas.' },
   403: { title: 'Sin permiso', message: 'Esta acción no está permitida para tu usuario.' },
   404: { title: 'No encontrado', message: 'Ese recurso no existe o no está disponible.' },
+  405: { title: 'Método no permitido', message: 'La ruta no acepta esa acción. Verificá la petición e intentá de nuevo.' },
   409: { title: 'Ya está en uso', message: 'Ese nombre o email ya está registrado.' },
   413: { title: 'Imagen demasiado grande', message: 'La foto supera el límite de 10 MB. Elegí una más liviana.' },
   415: { title: 'Formato no soportado', message: 'El servidor no acepta ese tipo de contenido.' },
   422: {
     title: 'Foto no utilizable',
     message: 'No pudimos decodificar la imagen o no encontramos una cara en ella.',
+  },
+  429: {
+    title: 'Demasiados intentos',
+    message: 'Hiciste muchas acciones en poco tiempo. Esperá un momento y volvé a intentar.',
   },
   500: {
     title: 'Fallo del servidor',

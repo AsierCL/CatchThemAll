@@ -67,11 +67,9 @@ public class CaptureController {
                     puntaje alimenta `GET /users/ranking`.
 
                     La respuesta es asincronica: el controlador devuelve un `CompletableFuture` que se
-                    completa cuando el servicio gRPC de reconocimiento responde.
-
-                    > El rechazo por propiedad todavia devuelve `500` en lugar de `403`, un `name` vacio
-                    > tampoco devuelve `400`, y la escritura del puntaje no esta garantizada. Ver `TODO.md` en
-                    > la raiz del repositorio.
+                    completa cuando el servicio gRPC de reconocimiento responde. Solo la primera
+                    captura de cada famoso persiste en el historial y puntua; repetir la foto
+                    responde `captured: true` sin duplicar la entrada.
                     """,
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
@@ -79,6 +77,8 @@ public class CaptureController {
             @ApiResponse(responseCode = "400", description = "Falta el parte image o el cuerpo es ilegible",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "401", description = "Falta el token o es invalido",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "403", description = "El `{id}` del path no coincide con el usuario del token",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "404", description = "El usuario o el famoso no existen, o el servicio no encontro coincidencia",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
@@ -88,7 +88,9 @@ public class CaptureController {
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "422", description = "La imagen no se pudo decodificar o no contiene caras",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
-            @ApiResponse(responseCode = "500", description = "El `{id}` no coincide con el usuario del token, o el parte `name` esta vacio",
+            @ApiResponse(responseCode = "429", description = "Demasiadas identificaciones; esperar el `Retry-After`",
+                    content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
+            @ApiResponse(responseCode = "500", description = "Error inesperado",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
             @ApiResponse(responseCode = "503", description = "El servicio de reconocimiento no esta disponible",
                     content = @Content(schema = @Schema(implementation = ErrorDTO.class))),
@@ -176,10 +178,6 @@ public class CaptureController {
             summary = "Historial de capturas propias",
             description = """
                     Capturas del usuario autenticado, de la mas reciente a la mas antigua.
-
-                    > La respuesta se sirve desde cache y ninguna escritura la invalida, asi que una captura
-                    > recien registrada puede no aparecer todavia. La vigencia esta en la seccion de cache del
-                    > documento, y el punto esta abierto en `TODO.md`.
                     """,
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({

@@ -12,9 +12,20 @@ private/
 # Entorno Python del reconocimiento facial
 FacialRecognition/.venv/
 
-# Bytecode de Python (los .pyc viejos siguen versionados; ver TODO.md)
+# Bytecode de Python
 __pycache__/
 *.py[cod]
 
+# IDEs
+.idea/
+.vscode/
+*.log
+
+# Foto personal usada en pruebas locales
+FacialRecognition/image.jpg
+
 
 presentacion/
+
+# Notas locales de trabajo (no se versionan)
+TODO.md

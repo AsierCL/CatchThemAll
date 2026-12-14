@@ -83,8 +83,9 @@ public class OpenApiConfig {
 
                 ## Cache y validacion
                 Varias lecturas se sirven desde una cache en memoria: `GET /famous` hasta %s,
-                `GET /users/ranking` hasta %s y `GET /captures/me` hasta %s. Durante esa ventana la
-                respuesta puede no reflejar la ultima escritura.
+                `GET /users/ranking` hasta %s y `GET /captures/me` hasta %s. Registrar una captura
+                invalida las tres caches; el resto de las escrituras puede verse reflejado recien al
+                expirar la ventana.
 
                 Las respuestas con cuerpo llevan `ETag`. Si se repite la peticion con `If-None-Match`,
                 el servidor puede contestar `304 Not Modified` sin cuerpo. Las cabeceras incluyen
@@ -96,10 +97,13 @@ public class OpenApiConfig {
                 `message`, `path` y una lista `details` con el detalle por campo cuando la causa es una
                 validacion.
 
-                ## Notas de la version actual
-                En esta version de desarrollo el filtro de seguridad deja pasar todas las peticiones
-                (`.anyRequest().permitAll()`). El token solo se exige en las operaciones que resuelven
-                al usuario autenticado, como `GET /users/me` y el historial de capturas propias.
+                ## Seguridad
+                Exigen `Authorization: Bearer <token>` las operaciones sobre el usuario autenticado
+                (`GET`/`PUT`/`PATCH`/`DELETE /users/me`), la gestion de amistades
+                (`POST`/`DELETE /users/{id}/friends`), la vista completa de un usuario
+                (`GET /users/{id}/full`), las capturas (`identify`, `create` e historial propio). El
+                catalogo de famosos, el ranking, la busqueda de usuarios, la vista basica
+                (`GET /users/{id}`) y el perfil de una amistad son de lectura publica.
                 """.formatted(human(famousTtl), human(rankingTtl), human(capturesTtl));
     }
 

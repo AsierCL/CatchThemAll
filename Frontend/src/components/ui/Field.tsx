@@ -4,7 +4,6 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
 import { cx } from '../../lib/cx'
@@ -187,7 +186,7 @@ export function Textarea({
         id={textareaId}
         required={required}
         aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={describedBy(ariaDescribedBy, error ? undefined : hintId, errorId)}
+        aria-describedby={describedBy(ariaDescribedBy, hintId, errorId)}
         className={cx(
           CONTROL,
           'min-h-24 max-h-48 resize-y [field-sizing:content]',
@@ -196,60 +195,6 @@ export function Textarea({
         )}
         {...rest}
       />
-    </FieldShell>
-  )
-}
-
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  label: string
-  hint?: string
-  error?: string
-  containerClassName?: string
-}
-
-export function Select({
-  label,
-  hint,
-  error,
-  containerClassName,
-  className,
-  id,
-  required,
-  children,
-  'aria-describedby': ariaDescribedBy,
-  ...rest
-}: SelectProps) {
-  const generatedId = useId()
-  const selectId = id ?? generatedId
-  const hintId = hint ? `${selectId}-hint` : undefined
-  const errorId = error ? `${selectId}-error` : undefined
-
-  return (
-    <FieldShell
-      label={label}
-      htmlFor={selectId}
-      hint={hint}
-      hintId={hintId}
-      error={error}
-      errorId={errorId}
-      required={required}
-      className={containerClassName}
-    >
-      <select
-        id={selectId}
-        required={required}
-        aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={describedBy(ariaDescribedBy, error ? undefined : hintId, errorId)}
-        className={cx(CONTROL, 'appearance-none bg-[position:right_0.6rem_center] pr-9', className)}
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%239a9cba' d='M4 6h8v2H4zM6 8h4v2H6z'/%3E%3C/svg%3E\")",
-          backgroundRepeat: 'no-repeat',
-        }}
-        {...rest}
-      >
-        {children}
-      </select>
     </FieldShell>
   )
 }

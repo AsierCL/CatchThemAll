@@ -184,24 +184,21 @@ La versión de escritorio no cambia: las adaptaciones viven detrás de `sm:` / `
 - Los estados de carga y error siempre tienen texto, no solo color. Los esqueletos anuncian la carga con
   `role="status"` y las listas no se envuelven en regiones vivas para no re-anunciar todo en cada tecla.
 
-## Limitaciones conocidas del backend
+## Comportamiento del backend que la UI refleja
 
-La UI refleja el comportamiento real documentado en `TODO.md`; ninguna de estas cosas se arregla acá:
-
-- `PUT /users/me` y `PATCH /users/me` responden **500** por el `@PathVariable` que la ruta no provee (punto
-  2). El formulario de perfil está implementado como si funcionara, según lo pedido: si el backend falla, se
-  muestra el error como cualquier otro. Cuando se arregle el backend, la pantalla funciona sin cambios.
-- `captured` se calcula antes de persistir: `false` significa "primera captura", `true` "ya la tenías". La UI
-  lo presenta así, como "Nueva" y "Repetida".
-- `GET /famous` se cachea 5 min, `GET /users/ranking` 1 h y `GET /captures/me` 15 min, sin invalidación por
-  escritura. Cada pantalla afectada lo aclara con una nota discreta en lugar de mostrar datos viejos como
-  frescos.
+- `GET /captures/{id}/identify` devuelve `captured: false` la primera vez que capturás a un famoso y
+  `captured: true` en una repetición (que no persiste una fila nueva ni suma puntos). `CapturePage`
+  muestra "Nueva"/"Repetida"; el historial (`GET /captures/me`) solo tiene capturas únicas, por eso
+  `MyPokedexPage` no muestra ese estado.
+- `GET /famous` se cachea 5 min, `GET /users/ranking` 1 h y `GET /captures/me` 15 min. Registrar una
+  captura invalida las tres; otros cambios (por ejemplo renombrar un perfil) pueden tardar en reflejarse.
+  Cada pantalla afectada lo aclara con una nota discreta en lugar de mostrar datos viejos como frescos.
 - `POST /captures/{id}/identify` responde **503** si el microservicio de reconocimiento facial no está
   levantado (`FacialRecognition/`). La UI lo explica con un mensaje propio.
 - `POST /captures/create` (carga de muestras de referencia) queda fuera de alcance: es una operación de datos,
   no de usuario final.
-- El rechazo por propiedad devuelve 500 en lugar de 403 (punto 3) y los partes multipart vacíos también
-  (punto 4). La UI valida del lado del cliente para no llegar a esos caminos.
+- El login por nombre distingue mayúsculas y minúsculas; la UI valida del lado del cliente los límites que
+  también aplica el backend (nombre 64, descripción 255, URL 512, contraseña 8-72).
 
 ## Cámara
 

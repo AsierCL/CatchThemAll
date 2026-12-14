@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { usersApi } from '../../api/endpoints'
 import type { UserResponseBasic } from '../../api/types'
@@ -26,6 +27,10 @@ const PODIUM_ORDER: PodiumAccent[] = ['legendary', 'rare', 'common']
 
 const ROW_GRID = 'grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:grid-cols-[3.5rem_minmax(0,1fr)_7rem_6rem]'
 
+/** Cuantos puestos se destacan en el podio y cuantos trae cada pagina del resto. */
+const PODIUM_SIZE = 3
+const RANKING_PAGE_SIZE = 20
+
 export function RankingPage() {
   usePageTitle('Ranking de cazadores')
 
@@ -34,7 +39,13 @@ export function RankingPage() {
 
   const currentUserId = user?.userId
   const entries = ranking.data ?? []
-  const restPagination = usePagination(entries.slice(3), 20)
+  // El podio y el resto se recortan una sola vez por dato nuevo: recrear el array en
+  // cada render invalidaba el memo interno de usePagination.
+  const { podium, restEntries } = useMemo(() => {
+    const list = ranking.data ?? []
+    return { podium: list.slice(0, PODIUM_SIZE), restEntries: list.slice(PODIUM_SIZE) }
+  }, [ranking.data])
+  const restPagination = usePagination(restEntries, RANKING_PAGE_SIZE)
 
   if (ranking.loading && !ranking.data) {
     return (
@@ -69,7 +80,7 @@ export function RankingPage() {
       ) : (
         <>
           <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" aria-label="Podio">
-            {entries.slice(0, 3).map((entry, index) => (
+            {podium.map((entry, index) => (
               <PodiumCard
                 key={entry.userId}
                 position={index + 1}
@@ -80,7 +91,7 @@ export function RankingPage() {
             ))}
           </ol>
 
-          {entries.length > 3 && (
+          {entries.length > PODIUM_SIZE && (
             <>
               <Panel padded={false}>
                 <div
@@ -98,7 +109,7 @@ export function RankingPage() {
                   {restPagination.pageItems.map((entry, index) => (
                     <RankingRow
                       key={entry.userId}
-                      position={index + 4 + (restPagination.page - 1) * 20}
+                      position={PODIUM_SIZE + 1 + index + (restPagination.page - 1) * RANKING_PAGE_SIZE}
                       entry={entry}
                       isCurrent={entry.userId === currentUserId}
                     />
@@ -109,7 +120,7 @@ export function RankingPage() {
                 page={restPagination.page}
                 pageCount={restPagination.pageCount}
                 total={restPagination.total}
-                pageSize={20}
+                pageSize={RANKING_PAGE_SIZE}
                 onPageChange={restPagination.setPage}
                 label="Páginas del ranking"
               />
