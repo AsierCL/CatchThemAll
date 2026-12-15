@@ -1,0 +1,11 @@
+.git
+.run
+odd
+docs
+presentacion
+private
+Frontend
+CatchThemAll/target
+FacialRecognition/.venv
+**/__pycache__
+*.pyc

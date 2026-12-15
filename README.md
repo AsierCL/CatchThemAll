@@ -157,6 +157,46 @@ llamada `seed` para la carga: su contraseña se genera al azar y queda en `.run/
 (ignorado por git, con permisos 600). La cuenta aparece en el ranking con puntaje 0.
 
 
+## Deploy
+
+La base sigue en Supabase. La API se despliega en Render y la web en GitHub Pages.
+
+### Backend + reconocimiento facial en Render (un solo contenedor)
+
+El `Dockerfile` de la raiz construye una sola imagen con la API Spring Boot y el servicio de
+reconocimiento facial (gRPC interno en `localhost:9090`); el modelo `buffalo_l` queda horneado en la
+imagen.
+
+- Nuevo **Web Service** desde el repo, *Language* Docker, *Root Directory* vacio (raiz del repo),
+  *Dockerfile Path* `Dockerfile`.
+- Render inyecta el puerto en `PORT` (`application.properties` lo lee) y el health check es
+  `GET /actuator/health`.
+- Variables de entorno (las comparten ambos procesos): `SUPABASE_DB_URL`
+  (`jdbc:postgresql://<host>:<port>/<db>?sslmode=require`), `SUPABASE_DB_USER`,
+  `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`,
+  `SUPABASE_DB_SSLMODE` (para el servicio Python) y `JWT_SECRET` (obligatorio: sin esto se usa el
+  default público del repo). `CORS_ALLOWED_ORIGINS` por defecto es `https://asiercl.github.io`.
+- La misma imagen corre en local o en una Raspberry Pi (arm64):
+
+  ```bash
+  docker build -t catchthemall .
+  docker run --rm -p 8080:8080 --env-file .env.docker catchthemall
+  ```
+
+  El build compila `insightface` (en una Pi puede tardar bastante).
+- El plan free de Render (512 MB) duerme a los 15 min de inactividad y puede quedarse corto de
+  memoria con la JVM + el modelo; si pasa, usar un plan con mas RAM o correr la imagen en la Pi.
+
+### Web en GitHub Pages
+
+- En el repo: *Settings → Pages → Source: GitHub Actions*.
+- El workflow `.github/workflows/deploy-pages.yml` buildea `Frontend/` y publica `dist/` en
+  `https://asiercl.github.io/CatchThemAll/` (el `404.html` y `.nojekyll` los agrega el workflow).
+- Variable del repo `VITE_API_BASE_URL` (Settings → Variables → Actions) con la URL pública de la
+  API en Render; si falta, el workflow usa `https://catchthemall-api.onrender.com`.
+- En el build `base` es `/CatchThemAll/` y el router usa ese mismo basename; en desarrollo sigue en
+  `/`.
+
 ### Cargar el seed a mano
 
 El seed apunta a Supabase (con las credenciales de `FacialRecognition/.env`):

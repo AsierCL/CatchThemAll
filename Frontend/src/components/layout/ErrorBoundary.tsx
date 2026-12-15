@@ -41,7 +41,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
             <Button size="sm" onClick={() => this.setState({ error: null })}>
               Reintentar
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => window.location.assign('/')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.location.assign(import.meta.env.BASE_URL || '/')}
+            >
               Volver al inicio
             </Button>
           </div>

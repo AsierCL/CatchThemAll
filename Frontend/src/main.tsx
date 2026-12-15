@@ -9,9 +9,12 @@ import { AuthProvider } from './auth/AuthContext'
 import { ErrorBoundary } from './components/layout/ErrorBoundary'
 import { ToastProvider } from './components/ui/Toast'
 
+// En dev BASE_URL es '/'; en GitHub Pages '/CatchThemAll/'.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <ToastProvider>
         <AuthProvider>
           <ErrorBoundary>
