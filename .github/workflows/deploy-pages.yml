@@ -33,13 +33,17 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          # URL pública de la API en Render (se configura en Settings > Variables
-          # del repo; si no existe se usa el nombre de servicio por defecto).
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://catchthemall-api.onrender.com' }}
+          # URL publica de la API, definida como variable del repositorio en
+          # Settings > Secrets and variables > Actions > Variables.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
       # SPA en GitHub Pages: 404.html copia de index.html para deep links y
       # .nojekyll para que no procese los assets.
       - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
       - uses: actions/configure-pages@v5
+        with:
+          # Habilita el sitio de Pages con GitHub Actions si todavia no existe
+          # (si no, la primera corrida falla con "Get Pages site failed").
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: Frontend/dist

@@ -1,0 +1,6 @@
+# Copia este archivo a deploy/Caddyfile.local y pone tu dominio (DuckDNS o propio).
+# Caddy saca el certificado de Let's Encrypt automaticamente (HTTP-01 en el puerto 80).
+<tu-dominio>.duckdns.org {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}

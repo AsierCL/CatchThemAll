@@ -24,6 +24,9 @@ __pycache__/
 # Foto personal usada en pruebas locales
 FacialRecognition/image.jpg
 
+# Config local de Caddy (dominio real, no se versiona)
+deploy/Caddyfile.local
+
 
 presentacion/
 

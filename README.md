@@ -161,39 +161,46 @@ llamada `seed` para la carga: su contraseña se genera al azar y queda en `.run/
 
 La base sigue en Supabase. La API se despliega en Render y la web en GitHub Pages.
 
-### Backend + reconocimiento facial en Render (un solo contenedor)
+### Backend + reconocimiento facial en un contenedor (Raspberry Pi + DuckDNS)
 
 El `Dockerfile` de la raiz construye una sola imagen con la API Spring Boot y el servicio de
 reconocimiento facial (gRPC interno en `localhost:9090`); el modelo `buffalo_l` queda horneado en la
-imagen.
+imagen. Necesita ~1,3 GB de RAM (el plan free de Render de 512 MB no alcanza).
 
-- Nuevo **Web Service** desde el repo, *Language* Docker, *Root Directory* vacio (raiz del repo),
-  *Dockerfile Path* `Dockerfile`.
-- Render inyecta el puerto en `PORT` (`application.properties` lo lee) y el health check es
-  `GET /actuator/health`.
-- Variables de entorno (las comparten ambos procesos): `SUPABASE_DB_URL`
-  (`jdbc:postgresql://<host>:<port>/<db>?sslmode=require`), `SUPABASE_DB_USER`,
-  `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`,
-  `SUPABASE_DB_SSLMODE` (para el servicio Python) y `JWT_SECRET` (obligatorio: sin esto se usa el
-  default público del repo). `CORS_ALLOWED_ORIGINS` por defecto es `https://asiercl.github.io`.
-- La misma imagen corre en local o en una Raspberry Pi (arm64):
+Requisitos: Docker y los puertos **80 y 443** del router apuntando a la maquina.
 
-  ```bash
-  docker build -t catchthemall .
-  docker run --rm -p 8080:8080 --env-file .env.docker catchthemall
-  ```
+```bash
+docker build -t catchthemall .
+docker run -d --name catchthemall --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -e SUPABASE_DB_URL='jdbc:postgresql://<host>:5432/postgres?sslmode=require' \
+  -e SUPABASE_DB_HOST='<host>' -e SUPABASE_DB_PORT=5432 -e SUPABASE_DB_NAME=postgres \
+  -e SUPABASE_DB_USER='<user>' -e SUPABASE_DB_PASSWORD='<password>' \
+  -e SUPABASE_DB_SSLMODE=require -e JWT_SECRET='<secreto largo>' \
+  catchthemall
+```
 
-  El build compila `insightface` (en una Pi puede tardar bastante).
-- El plan free de Render (512 MB) duerme a los 15 min de inactividad y puede quedarse corto de
-  memoria con la JVM + el modelo; si pasa, usar un plan con mas RAM o correr la imagen en la Pi.
+HTTPS con Caddy en Docker (red host). Copia `deploy/Caddyfile.example` a `deploy/Caddyfile.local`
+y pone tu dominio (el archivo local no se versiona):
+
+```bash
+docker run -d --name catchthemall-caddy --restart unless-stopped --network host \
+  -v "$PWD/deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro" \
+  -v catchthemall_caddy_data:/data -v catchthemall_caddy_config:/config caddy:2
+```
+
+Caddy obtiene el certificado de Let's Encrypt (HTTP-01 en el puerto 80) y proxea a
+`127.0.0.1:8080`; el gRPC del reconocimiento queda interno al contenedor. Las fotos de referencia se
+cargan con `POST /captures/create` (ver "Fotos privadas de famosos").
 
 ### Web en GitHub Pages
 
 - En el repo: *Settings → Pages → Source: GitHub Actions*.
 - El workflow `.github/workflows/deploy-pages.yml` buildea `Frontend/` y publica `dist/` en
   `https://asiercl.github.io/CatchThemAll/` (el `404.html` y `.nojekyll` los agrega el workflow).
-- Variable del repo `VITE_API_BASE_URL` (Settings → Variables → Actions) con la URL pública de la
-  API en Render; si falta, el workflow usa `https://catchthemall-api.onrender.com`.
+- La URL publica de la API se configura como **variable del repositorio** `VITE_API_BASE_URL`
+  (Settings → Secrets and variables → Actions → Variables), con `https://<tu-dominio>`. El workflow
+  la inyecta en el build; el dominio no vive en el codigo.
 - En el build `base` es `/CatchThemAll/` y el router usa ese mismo basename; en desarrollo sigue en
   `/`.
 
