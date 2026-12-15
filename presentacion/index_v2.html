@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CatchThemAll — Presentación del proyecto</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   CatchThemAll · Presentación del proyecto (16:9, autocontenida, offline)
+   Estilo calcado del frontend: papel cálido + tinta + rojo Pokédex,
+   marcos con sombra dura, sprites 16x16 y animaciones steps().
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(data:font/woff2;base64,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) format('woff2');
+}
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(data:font/woff2;base64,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) format('woff2');
+}
+
+:root {
+  /* Paleta Pokedex (Frontend/src/index.css) */
+  --paper-0: #ffffff;
+  --paper-50: #faf8f3;
+  --paper-100: #f2efe7;
+  --paper-200: #e8e3d8;
+  --paper-300: #d6cfc0;
+  --paper-400: #b3ab99;
+
+  --ink-900: #1d1a16;
+  --ink-800: #34302a;
+  --ink-700: #4a453d;
+  --ink-600: #635d53;
+  --ink-500: #777064;
+  --ink-400: #948c80;
+
+  --poke-100: #fbe3e1;
+  --poke-300: #f08c86;
+  --poke-400: #e0564f;
+  --poke-500: #d32f2f;
+  --poke-600: #b82424;
+  --poke-700: #961c1c;
+
+  --leaf-500: #3d7a52;
+  --leaf-700: #2c5a3c;
+  --sky-400: #2f7fa8;
+  --amber-400: #b98211;
+  --rose-400: #b3455a;
+  --violet-400: #6f5aa8;
+
+  --legendary: #a9761b;
+  --epic: #6f5aa8;
+  --rare: #2f7fa8;
+  --common: #6d7484;
+
+  --type-politic: #a85f33;
+  --type-actor: #a34a7c;
+  --type-writer: #2f6f96;
+  --type-musician: #6a5aa8;
+  --type-teacher: #3d7a52;
+  --type-meme: #8a7a1f;
+
+  --font-pixel: 'Silkscreen', 'Courier New', ui-monospace, monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --shadow-pixel: 4px 4px 0 0 rgb(29 26 22 / 0.16);
+  --shadow-pixel-sm: 2px 2px 0 0 rgb(29 26 22 / 0.14);
+  --shadow-pixel-lg: 6px 6px 0 0 rgb(29 26 22 / 0.18);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper-100);
+  font-family: var(--font-sans);
+  color: var(--ink-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--poke-500); color: var(--paper-0); }
+:focus-visible { outline: 2px solid var(--poke-500); outline-offset: 2px; }
+
+@keyframes pop   { 0% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes rise  { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes leftin{ 0% { opacity: 0; transform: translateX(-14px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes rightin{0% { opacity: 0; transform: translateX(14px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes dashflow { to { stroke-dashoffset: -36; } }
+@keyframes gaugefill { from { width: 0; } }
+@keyframes barup { from { transform: scaleY(0); } }
+
+/* ── Letterbox + escenario 16:9 ────────────────────────────────────────── */
+
+#letterbox {
+  position: fixed;
+  inset: 0 auto auto 0;
+  inline-size: 100%;
+  block-size: 100vh;
+  block-size: 100dvh;
+  display: block;
+  /* Papel liso: si en un aspecto extremo sobra viewport, queda como margen
+     natural de la página, no como una pantalla encajada a presión. */
+  background: var(--paper-100);
+}
+#letterbox::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(29 26 22 / 0.02) 0px,
+    rgb(29 26 22 / 0.02) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px; /* lo ajusta fit() según el viewport */
+  height: 1080px;
+  flex: none;
+  overflow: hidden;
+  transform: scale(var(--scale, 1));
+  transform-origin: top left;
+  background-color: var(--paper-50);
+  background-image:
+    radial-gradient(circle at 50% -10%, rgb(211 47 47 / 0.07) 0%, transparent 55%),
+    radial-gradient(circle at 100% 100%, rgb(214 207 192 / 0.55) 0%, transparent 45%);
+}
+
+/* Barra de progreso de la Pokédex */
+#progress {
+  position: absolute;
+  top: 0; left: 0;
+  height: 6px;
+  width: 100%;
+  z-index: 30;
+  background: var(--paper-200);
+}
+#progress-fill {
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(
+    to right,
+    var(--poke-500) 0 14px,
+    var(--poke-600) 14px 16px
+  );
+  transition: width 320ms steps(5, end);
+}
+
+/* ── HUD ──────────────────────────────────────────────────────────────── */
+
+.hud {
+  position: absolute;
+  left: 0; right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 40px;
+  background: rgba(250, 248, 243, 0.92);
+  background: color-mix(in srgb, var(--paper-50) 92%, transparent);
+}
+
+ .hud-top { top: 0; height: 64px; border-bottom: 2px solid var(--paper-200); }
+.hud-bottom { bottom: 0; height: 52px; border-top: 2px solid var(--paper-200); }
+
+/* Barra inferior oculta por defecto: V la muestra y la esconde.
+   Cuando está oculta, el área de diapositivas gana su altura. */
+#stage.no-bhud .hud-bottom { display: none; }
+#stage.no-bhud #deck { bottom: 0; }
+
+.hud-brand { display: flex; align-items: center; gap: 14px; }
+.hud-brand .brand-name { font-family: var(--font-pixel); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; }
+.hud-brand .brand-tag { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-500); padding-left: 14px; border-left: 2px solid var(--paper-300); }
+
+.hud-dex { display: flex; align-items: center; gap: 12px; }
+.hud-dex .dex-label { font-family: var(--font-pixel); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-500); }
+.hud-dex .dex-balls { display: flex; gap: 6px; }
+.hud-dex .dex-count { font-family: var(--font-pixel); font-size: 13px; color: var(--poke-600); }
+.ball-slot { width: 16px; height: 16px; color: var(--paper-300); }
+.ball-slot.captured { color: var(--poke-500); }
+
+.hud-hints { display: flex; align-items: center; gap: 18px; font-family: var(--font-pixel); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-500); }
+.hud-hints .hint-key {
+  display: inline-block;
+  border: 2px solid var(--paper-300);
+  background: var(--paper-0);
+  padding: 1px 6px;
+  color: var(--ink-700);
+}
+.hud-timer { font-family: var(--font-pixel); font-size: 13px; color: var(--ink-700); display: flex; align-items: center; gap: 8px; }
+.hud-page { font-family: var(--font-pixel); font-size: 13px; color: var(--ink-500); }
+.hud-page strong { color: var(--ink-900); }
+
+/* ── Deck y diapositivas ───────────────────────────────────────────────── */
+
+#deck { position: absolute; top: 64px; bottom: 52px; left: 0; right: 0; }
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: none;
+  padding: 52px 96px 40px;
+  overflow: hidden;
+}
+.slide.active { display: flex; flex-direction: column; justify-content: center; }
+
+/* Entrada escalonada: los hijos con data-anim entran al activarse */
+.slide [data-anim] { opacity: 0; animation: rise 300ms steps(4, end) both; animation-delay: var(--d, 0ms); }
+.slide [data-anim="pop"] { animation-name: pop; animation-duration: 200ms; }
+.slide [data-anim="left"] { animation-name: leftin; }
+.slide [data-anim="right"] { animation-name: rightin; }
+
+.blink { animation: blink 1.2s steps(2, start) infinite; }
+.float { animation: float 3.6s steps(6, end) infinite; }
+.float.d1 { animation-delay: 600ms; }
+.float.d2 { animation-delay: 1200ms; }
+
+/* ── Tipografía ────────────────────────────────────────────────────────── */
+
+.slide-title {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-900);
+}
+.slide-sub { font-size: 22px; line-height: 1.5; color: var(--ink-600); }
+
+.mega-title {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 92px;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-900);
+  text-shadow: 4px 4px 0 rgb(211 47 47 / 0.18);
+}
+
+/* Cabecera Pokédex de cada sección */
+.entry-head { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-bottom: 8px; }
+.entry-no {
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  color: var(--poke-700);
+  border: 2px solid var(--poke-500);
+  padding: 4px 10px;
+  background: var(--poke-100);
+}
+.entry-head .slide-title { font-size: 38px; }
+
+.badge {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 2px solid currentColor;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.badge-common    { color: var(--common); background: rgb(109 116 132 / 0.08); }
+.badge-rare      { color: var(--rare); background: rgb(47 127 168 / 0.08); }
+.badge-epic      { color: var(--epic); background: rgb(111 90 168 / 0.08); }
+.badge-legendary { color: var(--legendary); background: rgb(169 118 27 / 0.10); }
+
+.type-politic  { color: var(--type-politic); }
+.type-actor    { color: var(--type-actor); }
+.type-writer   { color: var(--type-writer); }
+.type-musician { color: var(--type-musician); }
+.type-teacher  { color: var(--type-teacher); }
+.type-meme     { color: var(--type-meme); }
+
+/* ── Componentes ───────────────────────────────────────────────────────── */
+
+.pixel-frame    { border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel); }
+.pixel-frame-sm { border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel-sm); }
+
+.panel {
+  background: var(--paper-0);
+  border: 2px solid var(--paper-300);
+  box-shadow: var(--shadow-pixel);
+  padding: 28px;
+}
+.panel-muted {
+  background: var(--paper-100);
+  border: 2px solid var(--paper-300);
+  box-shadow: var(--shadow-pixel);
+  padding: 28px;
+}
+
+.label-pixel {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  border: 2px solid var(--paper-300);
+  background: var(--paper-0);
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.chip-poke  { border-color: var(--poke-500); color: var(--poke-600); background: var(--poke-100); }
+.chip-leaf  { border-color: var(--leaf-500); color: var(--leaf-500); background: rgb(61 122 82 / 0.08); }
+.chip-sky   { border-color: var(--sky-400); color: var(--sky-400); background: rgb(47 127 168 / 0.08); }
+.chip-amber { border-color: var(--amber-400); color: var(--amber-400); background: rgb(185 130 17 / 0.08); }
+.chip-violet{ border-color: var(--violet-400); color: var(--violet-400); background: rgb(111 90 168 / 0.08); }
+.chip-ink   { border-color: var(--ink-800); color: var(--paper-0); background: var(--ink-800); }
+.chip-rose  { border-color: var(--rose-400); color: var(--rose-400); background: rgb(179 69 90 / 0.08); }
+
+.chips-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.pbtn {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-900);
+  background: var(--paper-0);
+  border: 2px solid var(--ink-800);
+  box-shadow: var(--shadow-pixel-sm);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pbtn:hover { border-color: var(--poke-600); color: var(--poke-600); }
+.pbtn:active { transform: translate(2px, 2px); box-shadow: none; }
+.pbtn-primary { background: var(--poke-500); color: var(--paper-0); border-color: var(--ink-900); }
+.pbtn-primary:hover { background: var(--poke-600); color: var(--paper-0); }
+.pbtn[aria-pressed="true"] { background: var(--ink-800); color: var(--paper-0); border-color: var(--ink-900); }
+
+.grid { display: grid; gap: 24px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+/* Ficha de feature / stat */
+.feat {
+  background: var(--paper-0);
+  border: 2px solid var(--paper-300);
+  box-shadow: var(--shadow-pixel);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.feat .feat-icon { width: 56px; height: 56px; display: grid; place-items: center; border: 2px solid var(--paper-200); background: var(--paper-100); color: var(--poke-500); }
+.feat h3 { font-family: var(--font-pixel); font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-900); }
+.feat p { font-size: 20px; line-height: 1.55; color: var(--ink-600); }
+
+/* Bloque de código estilo consola */
+.codeblock {
+  background: var(--ink-900);
+  border: 2px solid var(--ink-800);
+  box-shadow: var(--shadow-pixel);
+  color: var(--paper-100);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  line-height: 2.05;
+  padding: 26px 30px;
+  white-space: pre;
+  overflow: hidden;
+}
+.codeblock .tok-k { color: var(--poke-300); }
+.codeblock .tok-s { color: #8ec9a4; }
+.codeblock .tok-c { color: var(--ink-400); }
+.codeblock .tok-f { color: #7fc4e8; }
+.codeblock .tok-n { color: var(--amber-400); }
+.codeblock .codehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--paper-300);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink-800);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+/* Icono pixel (los sprites se inyectan por JS) */
+[data-icon] { display: inline-flex; }
+
+/* Listas con sprite de bola */
+.dex-list { list-style: none; display: flex; flex-direction: column; gap: 17px; }
+.dex-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 22px; line-height: 1.5; color: var(--ink-700); }
+.dex-list li .li-icon { color: var(--poke-500); flex: none; margin-top: 3px; }
+.dex-list li strong { color: var(--ink-900); }
+
+/* ── Arquitectura interactiva ─────────────────────────────────────────── */
+
+.arch-wrap { display: flex; gap: 36px; align-items: stretch; margin-top: 24px; }
+.arch-stage { position: relative; width: 1130px; height: 560px; flex: none; }
+.arch-edges { position: absolute; inset: 0; width: 1130px; height: 560px; }
+.arch-edges .edge { stroke: var(--paper-400); stroke-width: 3; fill: none; }
+.arch-edges .edge.on { stroke: var(--poke-500); }
+.arch-edges .edgeflow { stroke: var(--poke-400); stroke-width: 3; fill: none; stroke-dasharray: 10 26; animation: dashflow 1.1s steps(3, end) infinite; opacity: 0; }
+.arch-edges .edgeflow.on { opacity: 1; }
+.edge-label {
+  position: absolute;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-600);
+  background: var(--paper-100);
+  border: 2px solid var(--paper-300);
+  padding: 3px 8px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  z-index: 3;
+}
+.edge-label.on { color: var(--poke-600); border-color: var(--poke-400); background: var(--poke-100); }
+
+.arch-node {
+  position: absolute;
+  width: 280px;
+  min-height: 118px;
+  background: var(--paper-0);
+  border: 2px solid var(--paper-300);
+  box-shadow: var(--shadow-pixel);
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  transition: transform 150ms steps(2, end), box-shadow 150ms steps(2, end);
+}
+.arch-node:hover { transform: translateY(-3px); box-shadow: var(--shadow-pixel-lg); }
+.arch-node .node-icon { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border: 2px solid var(--paper-200); background: var(--paper-100); color: var(--ink-700); }
+.arch-node h3 { font-family: var(--font-pixel); font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-900); margin-bottom: 6px; }
+.arch-node p { font-family: var(--font-pixel); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-500); line-height: 1.6; }
+.arch-node.sel { border-color: var(--poke-500); background: var(--poke-100); box-shadow: 6px 6px 0 0 rgb(211 47 47 / 0.25); }
+.arch-node.sel .node-icon { border-color: var(--poke-400); background: var(--paper-0); color: var(--poke-500); }
+
+.arch-detail { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.arch-detail h3 { font-family: var(--font-pixel); font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+.arch-detail .ad-desc { font-size: 19px; line-height: 1.5; color: var(--ink-600); min-height: 132px; }
+.arch-detail .ad-ports { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--paper-200); padding-top: 14px; }
+.arch-detail .ad-port { display: flex; align-items: center; gap: 10px; font-family: var(--font-pixel); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-600); }
+.arch-detail .ad-port .port-dot { width: 10px; height: 10px; background: var(--poke-500); flex: none; }
+
+/* ── Pipeline facial ──────────────────────────────────────────────────── */
+
+.pipe-wrap { display: flex; gap: 32px; margin-top: 44px; }
+.pipe-stages { width: 360px; flex: none; display: flex; flex-direction: column; gap: 16px; }
+.pipe-stage-chip {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--font-pixel); font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--ink-600); background: var(--paper-0); border: 2px solid var(--paper-300);
+  box-shadow: var(--shadow-pixel-sm); padding: 16px 18px; cursor: pointer; text-align: left;
+}
+.pipe-stage-chip .ps-no { font-size: 12px; color: var(--paper-0); background: var(--ink-700); padding: 3px 7px; flex: none; }
+.pipe-stage-chip[aria-pressed="true"] { border-color: var(--poke-500); background: var(--poke-100); color: var(--poke-700); }
+.pipe-stage-chip[aria-pressed="true"] .ps-no { background: var(--poke-600); }
+
+.pipe-scene { flex: 1; display: flex; flex-direction: column; gap: 0; }
+.pipe-canvas { position: relative; height: 520px; border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel); background: var(--paper-0); overflow: hidden; }
+.pipe-canvas .scene { position: absolute; inset: 0; display: none; padding: 30px; align-items: center; justify-content: center; gap: 40px; }
+.pipe-canvas .scene.on { display: flex; }
+.pipe-desc { margin-top: 18px; display: flex; align-items: flex-start; gap: 14px; }
+.pipe-desc .pd-num { font-family: var(--font-pixel); font-size: 15px; color: var(--poke-700); border: 2px solid var(--poke-500); padding: 4px 9px; background: var(--poke-100); flex: none; }
+.pipe-desc .pd-text { font-size: 21px; line-height: 1.5; color: var(--ink-700); }
+.pipe-desc .pd-text strong { color: var(--poke-600); }
+
+.facephoto { width: 260px; height: 400px; border: 2px solid var(--paper-400); background: var(--paper-100); position: relative; box-shadow: var(--shadow-pixel-sm); }
+.facephoto .ph-tag { position: absolute; left: 10px; top: 10px; font-family: var(--font-pixel); font-size: 11px; color: var(--ink-500); letter-spacing: 0.06em; }
+.facephoto .pixel-face { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); color: var(--ink-600); }
+.facebox { position: absolute; left: 34px; top: 66px; width: 172px; height: 196px; opacity: 0; }
+.scene.on .facebox { opacity: 1; }
+.facebox .fb-corner { position: absolute; width: 34px; height: 34px; border: 4px solid var(--poke-500); }
+.facebox .fb-corner.tl { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
+.facebox .fb-corner.tr { right: -6px; top: -6px; border-left: 0; border-bottom: 0; }
+.facebox .fb-corner.bl { left: -6px; bottom: -6px; border-right: 0; border-top: 0; }
+.facebox .fb-corner.br { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+.facebox .fb-label { position: absolute; top: -34px; left: -2px; font-family: var(--font-pixel); font-size: 11px; background: var(--poke-500); color: var(--paper-0); padding: 2px 8px; letter-spacing: 0.06em; }
+.scene.on .facebox { animation: pop 200ms steps(2, end) 150ms both; }
+
+.vect { display: flex; align-items: flex-end; gap: 7px; height: 190px; }
+.vect .vbar { width: 26px; background: var(--sky-400); border: 2px solid var(--ink-800); transform: scaleY(0); transform-origin: bottom; }
+.scene.on .vect .vbar { animation: barup 240ms steps(3, end) both; }
+
+.gauge { width: 100%; max-width: 780px; }
+.gauge .gauge-title { font-family: var(--font-pixel); font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-600); margin-bottom: 16px; display: flex; justify-content: space-between; }
+.gauge-track { position: relative; height: 44px; border: 2px solid var(--ink-800); background: var(--paper-100); }
+.gauge-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: repeating-linear-gradient(to right, var(--leaf-500) 0 12px, var(--leaf-700) 12px 14px); }
+.scene.on .gauge-fill { animation: gaugefill 700ms steps(8, end) 200ms both; }
+.gauge-mark { position: absolute; top: -12px; bottom: -12px; width: 0; border-left: 3px dashed var(--poke-500); }
+.gauge-mark .gm-label { position: absolute; top: 22px; left: -26px; font-family: var(--font-pixel); font-size: 11px; color: var(--poke-600); white-space: nowrap; }
+.gauge-scale { display: flex; justify-content: space-between; font-family: var(--font-pixel); font-size: 11px; color: var(--ink-500); margin-top: 10px; }
+.capture-card {
+  width: 300px; background: var(--paper-0); border: 2px solid var(--leaf-500);
+  box-shadow: var(--shadow-pixel-lg); padding: 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.scene.on .capture-card { animation: pop 240ms steps(3, end) 100ms both; }
+.capture-card .cc-head { display: flex; justify-content: space-between; align-items: center; }
+.capture-card .cc-name { font-family: var(--font-pixel); font-size: 17px; text-transform: uppercase; letter-spacing: 0.04em; }
+.capture-card .cc-sim { font-family: var(--font-pixel); font-weight: 700; font-size: 40px; color: var(--leaf-700); }
+
+/* ── Combate: exhaustiva vs pgvector ───────────────────────────────────── */
+
+.battle-wrap { position: relative; display: flex; gap: 44px; justify-content: center; align-items: flex-start; margin-top: 40px; }
+.fighter { width: 610px; display: flex; flex-direction: column; gap: 16px; }
+.fighter .f-head { display: flex; align-items: center; gap: 14px; }
+.fighter .f-icon { width: 64px; height: 64px; display: grid; place-items: center; border: 2px solid currentColor; flex: none; }
+.fighter h3 { font-family: var(--font-pixel); font-size: 24px; letter-spacing: 0.03em; text-transform: uppercase; }
+.fighter .f-sub { font-family: var(--font-pixel); font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-500); margin-top: 4px; }
+.fighter.bf-brute h3, .fighter.bf-brute .f-icon { color: var(--rose-400); }
+.fighter.bf-ann h3, .fighter.bf-ann .f-icon { color: var(--sky-400); }
+.hp-row { display: flex; align-items: center; gap: 12px; font-family: var(--font-pixel); font-size: 13px; }
+.hp-row .hp-label { letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-600); }
+.hp { flex: 1; height: 26px; border: 2px solid var(--ink-800); background: var(--paper-0); position: relative; }
+.hp-fill { position: absolute; inset: 0; right: auto; width: 100%; background: repeating-linear-gradient(to right, var(--leaf-500) 0 10px, var(--leaf-700) 10px 12px); transition: width 400ms steps(6, end); }
+.hp-fill.warn { background: repeating-linear-gradient(to right, var(--amber-400) 0 10px, rgb(151 106 9) 10px 12px); }
+.hp-fill.crit { background: repeating-linear-gradient(to right, var(--rose-400) 0 10px, rgb(150 60 77) 10px 12px); }
+.hp-num { min-width: 52px; text-align: right; color: var(--ink-800); }
+.f-ms { font-family: var(--font-pixel); font-size: 34px; color: var(--ink-900); }
+.f-status { font-family: var(--font-pixel); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-500); min-height: 46px; line-height: 1.6; }
+.vs-badge { position: relative; top: 26px; font-family: var(--font-pixel); font-weight: 700; font-size: 44px; color: var(--paper-0); background: var(--ink-900); border: 2px solid var(--ink-900); padding: 10px 18px; box-shadow: var(--shadow-pixel); }
+
+.battle-slider { margin-top: 46px; display: flex; align-items: center; gap: 22px; }
+.battle-slider .bs-label { font-family: var(--font-pixel); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-600); white-space: nowrap; }
+.battle-slider .bs-n { font-family: var(--font-pixel); font-weight: 700; font-size: 24px; color: var(--poke-600); min-width: 200px; }
+input[type="range"].pxrange {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 14px; background: var(--paper-200); border: 2px solid var(--ink-800); cursor: pointer;
+}
+input[type="range"].pxrange::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 26px; height: 26px; background: var(--poke-500); border: 2px solid var(--ink-900); box-shadow: var(--shadow-pixel-sm); cursor: pointer;
+}
+input[type="range"].pxrange::-moz-range-thumb {
+  width: 22px; height: 22px; background: var(--poke-500); border: 2px solid var(--ink-900); border-radius: 0; box-shadow: var(--shadow-pixel-sm); cursor: pointer;
+}
+.super-effective {
+  position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-pixel); font-weight: 700; font-size: 22px;
+  color: var(--paper-0); background: var(--amber-400); border: 2px solid var(--ink-900);
+  padding: 10px 20px; box-shadow: var(--shadow-pixel-lg); opacity: 0; pointer-events: none; z-index: 5;
+}
+.super-effective.show { animation: pop 200ms steps(2, end) both, blink 0.7s steps(2, start) 3; }
+
+/* ── Flujo (auth / IA) ────────────────────────────────────────────────── */
+
+.flow-row { display: flex; align-items: stretch; gap: 0; margin-top: 42px; }
+.flow-step { flex: 1; background: var(--paper-0); border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel); padding: 26px; display: flex; flex-direction: column; gap: 12px; }
+.flow-step .fs-no { font-family: var(--font-pixel); font-size: 12px; color: var(--paper-0); background: var(--poke-500); padding: 3px 8px; align-self: flex-start; }
+.flow-step h3 { font-family: var(--font-pixel); font-size: 19px; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.35; }
+.flow-step p { font-size: 19px; line-height: 1.5; color: var(--ink-600); }
+.flow-step p strong { color: var(--poke-600); }
+.flow-arrow { flex: none; align-self: center; color: var(--ink-500); margin: 0 10px; }
+
+/* ── Diagramas de backend y despliegue ─────────────────────────────────── */
+
+.spring-layer-flow { display: flex; align-items: stretch; gap: 12px; margin-top: 48px; }
+.spring-layer {
+  flex: 1; min-width: 0; padding: 24px 20px; text-align: center;
+  background: var(--paper-0); border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel);
+  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+}
+.spring-layer .layer-name { font-family: var(--font-pixel); font-size: 17px; color: var(--poke-600); text-transform: uppercase; letter-spacing: 0.04em; }
+.spring-layer h3 { font-family: var(--font-pixel); font-size: 20px; text-transform: uppercase; letter-spacing: 0.03em; }
+.spring-layer p { font-size: 18px; line-height: 1.45; color: var(--ink-600); }
+.spring-layer-arrow { align-self: center; color: var(--ink-500); font-family: var(--font-pixel); font-size: 26px; }
+.spring-branch {
+  margin-top: 32px; padding: 22px 28px; display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  background: var(--paper-100); border: 2px solid var(--paper-300);
+}
+.spring-branch h3 { font-family: var(--font-pixel); font-size: 18px; text-transform: uppercase; }
+.spring-branch p { margin-top: 8px; color: var(--ink-600); font-size: 17px; line-height: 1.4; }
+.spring-branch-flow { display: flex; align-items: center; gap: 16px; font-family: var(--font-pixel); font-size: 15px; text-transform: uppercase; }
+.spring-branch-node { padding: 12px 16px; background: var(--paper-0); border: 2px solid var(--paper-300); }
+.spring-support { margin-top: 22px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+.api-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; align-items: stretch; margin-top: 40px; }
+.api-detail-layout > * { min-inline-size: 0; }
+.api-notes { display: flex; flex-direction: column; justify-content: space-between; }
+.api-note { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; padding: 18px 0; border-bottom: 2px solid var(--paper-200); }
+.api-note:first-child { padding-top: 0; }
+.api-note h3 { font-family: var(--font-pixel); font-size: 18px; text-transform: uppercase; letter-spacing: 0.03em; }
+.api-note p { color: var(--ink-600); font-size: 18px; line-height: 1.5; }
+.api-note p strong { color: var(--ink-900); }
+.breaker-panel { display: flex; flex-direction: column; gap: 20px; }
+.breaker-panel h3 { font-family: var(--font-pixel); font-size: 19px; text-transform: uppercase; }
+.breaker-panel p { color: var(--ink-600); font-size: 18px; line-height: 1.5; }
+.breaker-states { display: grid; grid-template-columns: 1fr 36px 1fr 36px 1fr; align-items: center; text-align: center; }
+.breaker-state { padding: 13px 10px; background: var(--paper-100); border: 2px solid var(--paper-300); font-family: var(--font-pixel); font-size: 14px; }
+.breaker-state.open { color: var(--poke-700); border-color: var(--poke-400); background: var(--poke-100); }
+.breaker-state.half-open { color: var(--amber-400); border-color: var(--amber-400); }
+.breaker-arrow { color: var(--ink-400); font-family: var(--font-pixel); font-size: 18px; }
+.api-docs { margin-top: 28px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: var(--ink-900); color: var(--paper-0); box-shadow: var(--shadow-pixel); }
+.api-docs strong { font-family: var(--font-pixel); font-size: 15px; color: var(--paper-0); }
+.api-docs span { font-family: var(--font-pixel); font-size: 13px; color: var(--paper-200); }
+
+.deploy-flow { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1.4fr) 56px minmax(0, 1fr); align-items: stretch; gap: 14px; margin-top: 52px; }
+.deploy-node {
+  min-width: 0; min-height: 260px; padding: 26px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;
+  background: var(--paper-0); border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel);
+}
+.deploy-node h3 { font-family: var(--font-pixel); font-size: 23px; text-transform: uppercase; letter-spacing: 0.03em; }
+.deploy-node p { max-width: 38ch; color: var(--ink-600); font-size: 18px; line-height: 1.45; }
+.deploy-arrow { align-self: center; text-align: center; color: var(--ink-500); font-family: var(--font-pixel); font-size: 22px; }
+.deploy-memory { margin-top: 34px; padding: 22px 30px; display: flex; align-items: center; justify-content: center; gap: 30px; background: var(--poke-100); border: 2px solid var(--poke-400); }
+.deploy-memory .memory-value { font-family: var(--font-pixel); font-size: 26px; color: var(--poke-700); }
+.deploy-memory .memory-vs { font-family: var(--font-pixel); font-size: 16px; color: var(--ink-500); }
+.deploy-swap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.deploy-current { color: var(--leaf-700); }
+.deploy-old { color: var(--poke-600); text-decoration: line-through; text-decoration-color: var(--poke-500); text-decoration-thickness: 3px; }
+.deploy-stack { display: grid; gap: 10px; width: 100%; padding: 14px; background: var(--paper-100); border: 2px solid var(--paper-200); }
+.deploy-stack span { font-family: var(--font-pixel); font-size: 13px; text-transform: uppercase; color: var(--ink-700); }
+.deploy-route-note { margin-top: 30px; padding: 18px 24px; display: flex; align-items: center; gap: 14px; background: var(--paper-100); border: 2px solid var(--paper-300); color: var(--ink-600); font-size: 17px; line-height: 1.45; }
+.deploy-route-note strong { color: var(--ink-900); }
+
+.wifi-wish { padding: 18px 26px; border: 2px solid var(--poke-500); background: var(--poke-100); box-shadow: var(--shadow-pixel); color: var(--poke-700); font-family: var(--font-pixel); font-size: 25px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.design-skill-catalog { margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--paper-200); }
+.design-skill-catalog > h3 { font-family: var(--font-pixel); font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; }
+.design-skill-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, .85fr); gap: 22px; margin-top: 12px; }
+.design-skill-group { min-inline-size: 0; }
+.design-skill-group h4 { font-family: var(--font-pixel); font-size: 12px; text-transform: uppercase; color: var(--poke-700); margin-bottom: 6px; }
+.design-skill-group p { color: var(--ink-600); font-size: 13px; line-height: 1.45; }
+
+/* ── Overlays: logros, índice ───────────────────────────────────────────── */
+
+#toast {
+  position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%);
+  display: none; align-items: center; gap: 16px; z-index: 40;
+  background: var(--ink-900); border: 2px solid var(--ink-900); box-shadow: var(--shadow-pixel-lg);
+  padding: 16px 24px; color: var(--paper-0);
+}
+#toast.show { display: flex; animation: rise 260ms steps(3, end) both; }
+#toast .t-ach { font-family: var(--font-pixel); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber-400); }
+#toast .t-name { font-family: var(--font-pixel); font-weight: 700; font-size: 19px; letter-spacing: 0.03em; text-transform: uppercase; }
+#toast .t-icon { color: var(--amber-400); }
+
+#index-overlay {
+  position: absolute; inset: 0; z-index: 44; display: none;
+  background: rgba(250, 248, 243, 0.97);
+  background: color-mix(in srgb, var(--paper-50) 97%, transparent);
+  padding: 90px 140px 70px;
+}
+#index-overlay.open { display: block; animation: pop 180ms steps(2, end); }
+#index-overlay .ix-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+#index-overlay .ix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+.ix-entry {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--paper-0); border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel-sm);
+  padding: 10px 16px; cursor: pointer; text-align: left; font-family: var(--font-pixel); font-size: 14px;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-800);
+}
+.ix-entry:hover { border-color: var(--poke-400); color: var(--poke-600); transform: translateX(4px); }
+.ix-entry .ix-no { color: var(--ink-400); font-size: 12px; min-width: 52px; }
+.ix-entry .ix-ball { color: var(--paper-300); flex: none; }
+.ix-entry.visited .ix-ball { color: var(--poke-500); }
+.ix-entry.visited { border-color: var(--poke-300); }
+.ix-entry .ix-rarity { margin-left: auto; font-size: 11px; letter-spacing: 0.08em; }
+
+/* ── Portada y cierre ──────────────────────────────────────────────────── */
+
+.cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 30px; height: 100%; }
+.cover .cover-lens { display: flex; align-items: center; gap: 22px; }
+.cover .lens { width: 84px; height: 84px; border: 4px solid var(--ink-900); background: var(--paper-0); box-shadow: var(--shadow-pixel); }
+.cover .lens.red { background: var(--poke-500); }
+.cover .lens.sm { width: 30px; height: 30px; border-width: 3px; box-shadow: none; }
+.cover .lens.led-leaf { background: var(--leaf-500); }
+.cover .lens.led-amber { background: var(--amber-400); }
+.cover .lens.led-rose { background: var(--rose-400); }
+.cover .authors { font-family: var(--font-pixel); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-600); }
+.cover .press-start { font-family: var(--font-pixel); font-size: 17px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--poke-600); }
+.cover .float-ball { position: absolute; color: var(--poke-400); opacity: 0.5; }
+
+/* Cinta decorativa superior de la portada */
+.pokedex-strip { display: flex; gap: 0; width: 100%; height: 14px; margin-bottom: 10px; }
+.pokedex-strip .seg { height: 100%; border: 2px solid var(--ink-900); }
+
+/* ── Accesibilidad / movimiento reducido ──────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="letterbox">
+  <div id="stage" class="no-bhud">
+
+      <div id="progress" role="progressbar" aria-label="Progreso de la presentación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
+
+    <header class="hud hud-top">
+      <div class="hud-brand">
+        <span data-icon="ball" data-size="22" style="color: var(--poke-500);"></span>
+        <span class="brand-name">CATCH THEM ALL</span>
+        <span class="brand-tag">Reconocimiento facial</span>
+      </div>
+      <div class="hud-dex">
+        <span class="dex-label">Capturas</span>
+        <div class="dex-balls" id="dex-balls"></div>
+        <span class="dex-count" id="dex-count">0/10</span>
+      </div>
+    </header>
+
+    <main id="deck">
+
+      <!-- ═══════════ 01 · PORTADA ═══════════ -->
+      <section class="slide" id="s-cover" data-title="Portada">
+        <div class="cover">
+          <span class="float-ball float" style="top: 130px; left: 220px;" data-icon="ball" data-size="44"></span>
+          <span class="float-ball float d1" style="top: 200px; right: 260px;" data-icon="ball" data-size="30"></span>
+          <span class="float-ball float d2" style="bottom: 210px; left: 380px;" data-icon="ball" data-size="24"></span>
+          <div class="cover-lens" data-anim="pop">
+            <span class="lens red"></span>
+            <span class="lens"></span>
+            <span class="lens sm led-leaf"></span>
+            <span class="lens sm led-amber"></span>
+            <span class="lens sm led-rose"></span>
+          </div>
+          <div data-anim style="--d: 120ms;">
+          <h1 class="mega-title">Catch Them All</h1>
+          </div>
+          <p class="slide-sub" data-anim style="--d: 240ms; max-width: 900px;">
+            La <strong>Pokédex de famosos</strong>: apunta con la cámara, hazte la foto
+            y captura a quien salga en ella.
+          </p>
+          <div class="chips-row" data-anim style="--d: 340ms;">
+            <span class="chip chip-poke">Spring Boot 4</span>
+            <span class="chip chip-sky">gRPC + InsightFace</span>
+            <span class="chip chip-violet">pgvector</span>
+            <span class="chip chip-leaf">React 19</span>
+            <span class="chip chip-amber">Frontend con IA</span>
+          </div>
+          <p class="authors" data-anim style="--d: 440ms;">Asier CL · Izan Monterroso</p>
+          <p class="press-start blink" data-anim style="--d: 540ms;">▸ Pulsa → para empezar la cacería</p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 02 · LA IDEA ═══════════ -->
+      <section class="slide" id="s-idea" data-title="¿Qué es CatchThemAll?" data-entry="001" data-ach="first-capture"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº001</span>
+            <h2 class="slide-title">¿Qué es CatchThemAll?</h2>
+          </div>
+        </header>
+        <div class="grid grid-2" style="margin-top: 46px; gap: 48px;">
+          <div>
+            <p class="slide-sub" data-anim style="--d: 160ms; font-size: 24px;">
+              Una <strong>Pokédex de famosos</strong>. El catálogo tiene su número, su tipo
+              y su rareza; vosotros tenéis la cámara. Si el sistema reconoce al famoso en
+              tu foto, la captura pasa a tu colección.
+            </p>
+            <ul class="dex-list" style="margin-top: 38px;">
+              <li data-anim style="--d: 260ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>Explora el catálogo:</strong> filtra por rareza y tipo, y elige tu objetivo.</span></li>
+              <li data-anim style="--d: 340ms;"><span class="li-icon" data-icon="camera" data-size="24"></span><span><strong>Captura:</strong> una foto real con el famoso dentro. Sin pose: manda el rostro.</span></li>
+              <li data-anim style="--d: 420ms;"><span class="li-icon" data-icon="grid" data-size="24"></span><span><strong>Colecciona:</strong> de común a legendario, cada ficha cuenta.</span></li>
+              <li data-anim style="--d: 500ms;"><span class="li-icon" data-icon="trophy" data-size="24"></span><span><strong>Compite:</strong> el ranking decide quién es el mejor cazador del aula.</span></li>
+            </ul>
+          </div>
+          <div class="grid grid-3" style="gap: 20px; align-content: start;">
+            <div class="panel" data-anim="right" style="--d: 300ms; border-color: var(--rare); padding: 30px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="label-pixel" style="color: var(--rare);">Nº001</span>
+                <span class="badge badge-rare">Raro</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; margin: 16px 0 12px;">
+                <span class="feat-icon" data-icon="ball" data-size="52" style="color: var(--poke-500);"></span>
+                <div>
+                  <h3 style="font-family: var(--font-pixel); font-size: 19px;">Ada</h3>
+                  <p class="label-pixel type-writer" style="font-size: 11px;">Escritor</p>
+                </div>
+              </div>
+              <div style="border-top: 2px solid var(--paper-200); padding-top: 10px; display: flex; gap: 16px; font-family: var(--font-pixel); font-size: 15px; color: var(--ink-700);">
+                <span data-icon="camera" data-size="13"> 12</span>
+                <span data-icon="users" data-size="13"> 5</span>
+              </div>
+            </div>
+            <div class="panel" data-anim="right" style="--d: 400ms; border-color: var(--legendary); padding: 30px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="label-pixel" style="color: var(--legendary);">Nº002</span>
+                <span class="badge badge-legendary">Legendario</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; margin: 16px 0 12px;">
+                <span class="feat-icon" data-icon="ball" data-size="52" style="color: var(--poke-500);"></span>
+                <div>
+                  <h3 style="font-family: var(--font-pixel); font-size: 19px;">Freddie</h3>
+                  <p class="label-pixel type-musician" style="font-size: 11px;">Músico</p>
+                </div>
+              </div>
+              <div style="border-top: 2px solid var(--paper-200); padding-top: 10px; display: flex; gap: 16px; font-family: var(--font-pixel); font-size: 15px; color: var(--ink-700);">
+                <span data-icon="camera" data-size="13"> 47</span>
+                <span data-icon="users" data-size="13"> 21</span>
+              </div>
+            </div>
+            <div class="panel" data-anim="right" style="--d: 500ms; border-color: var(--common); padding: 30px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="label-pixel" style="color: var(--common);">Nº003</span>
+                <span class="badge badge-common">Común</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; margin: 16px 0 12px;">
+                <span class="feat-icon" data-icon="ball" data-size="52" style="color: var(--poke-500);"></span>
+                <div>
+                  <h3 style="font-family: var(--font-pixel); font-size: 19px;">El Risitas</h3>
+                  <p class="label-pixel type-meme" style="font-size: 11px;">Meme</p>
+                </div>
+              </div>
+              <div style="border-top: 2px solid var(--paper-200); padding-top: 10px; display: flex; gap: 16px; font-family: var(--font-pixel); font-size: 15px; color: var(--ink-700);">
+                <span data-icon="camera" data-size="13"> 89</span>
+                <span data-icon="users" data-size="13"> 40</span>
+              </div>
+            </div>
+            <p class="slide-sub" data-anim style="--d: 600ms; grid-column: 1 / -1; font-size: 18px; color: var(--ink-500);">
+              Cada famoso es una entrada del catálogo: número, tipo (actor, músico, meme…),
+              rareza (común → legendario) y estadísticas de capturas de la comunidad.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 03 · EL PRODUCTO ═══════════ -->
+      <section class="slide" id="s-product" data-title="El producto" data-entry="002"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº002</span>
+            <h2 class="slide-title">El producto</h2>
+          </div>
+        </header>
+        <div class="grid grid-3" style="margin-top: 34px;">
+          <div class="feat" data-anim style="--d: 160ms;">
+            <span class="feat-icon" data-icon="search" data-size="26"></span>
+            <h3>Pokédex viva</h3>
+            <p>Catálogo con filtros por rareza y tipo, búsqueda por nombre y detalle de cada famoso con sus estadísticas.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 230ms;">
+            <span class="feat-icon" data-icon="camera" data-size="26"></span>
+            <h3>Capturas</h3>
+            <p>Cámara o archivo. El rostro manda: si la similitud coseno no supera el umbral, no hay captura.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 300ms;">
+            <span class="feat-icon" data-icon="trophy" data-size="26"></span>
+            <h3>Ranking</h3>
+            <p>Tabla de cazadores: quién colecciona más fichas y quién caza a los más raros.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 370ms;">
+            <span class="feat-icon" data-icon="users" data-size="26"></span>
+            <h3>Amigos</h3>
+            <p>Añade amigos y comparad vuestras colecciones. La caza es mejor en grupo.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 440ms;">
+            <span class="feat-icon" data-icon="user" data-size="26"></span>
+            <h3>Perfil de cazador</h3>
+            <p>Tu ficha editable: PUT para reemplazarla y PATCH con JSON Patch (RFC 6902) para retoques finos.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 510ms;">
+            <span class="feat-icon" data-icon="lock" data-size="26"></span>
+            <h3>Sesión súper eficaz</h3>
+            <p>JWT de 15 minutos + refresh rotativo: la sesión se renueva sola y detecta reintentos sospechosos.</p>
+          </div>
+        </div>
+        <div class="chips-row" style="margin-top: 36px; justify-content: center; --d: 580ms;" data-anim>
+          <span class="chip">15 páginas</span>
+          <span class="chip">22 componentes React</span>
+          <span class="chip chip-leaf">22 tests Vitest</span>
+          <span class="chip chip-sky">Móvil primero</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ 04 · DEMO EN VIVO ═══════════ -->
+      <section class="slide" id="s-demo" data-title="Demo en vivo" data-entry="003"
+       >
+        <div class="cover">
+          <div data-anim style="--d: 100ms; display: flex; align-items: center; gap: 30px;">
+            <span data-icon="camera" data-size="90" style="color: var(--poke-500);"></span>
+            <h1 class="mega-title" style="font-size: 84px;">Demo en vivo</h1>
+          </div>
+          <div class="chips-row" style="gap: 12px; --d: 250ms;" data-anim>
+            <span class="chip">1 · Registro y login</span>
+            <span class="chip">2 · Pokédex + filtros</span>
+            <span class="chip chip-poke">3 · Captura con cámara</span>
+            <span class="chip">4 · Mi colección</span>
+            <span class="chip">5 · Ranking y amigos</span>
+          </div>
+          <p class="wifi-wish" data-anim style="--d: 380ms;">
+            Que la WiFi nos acompañe
+          </p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 05 · ARQUITECTURA ═══════════ -->
+      <section class="slide" id="s-arch" data-title="Arquitectura del sistema" data-entry="004" data-widget="arch"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº004</span>
+            <h2 class="slide-title">Arquitectura del sistema</h2>
+          </div>
+        </header>
+        <div class="arch-wrap">
+          <div>
+            <div class="arch-stage" data-anim style="--d: 160ms;">
+              <svg class="arch-edges" viewBox="0 0 1130 560" aria-hidden="true">
+                <path class="edge" data-edge="fe-api"   d="M 280 259 L 400 259" />
+                <path class="edgeflow" data-edge="fe-api" d="M 280 259 L 400 259" />
+                <path class="edge" data-edge="api-py"   d="M 680 226 L 820 100" />
+                <path class="edgeflow" data-edge="api-py" d="M 680 226 L 820 100" />
+                <path class="edge" data-edge="api-db"   d="M 680 292 L 820 438" />
+                <path class="edgeflow" data-edge="api-db" d="M 680 292 L 820 438" />
+                <path class="edge" data-edge="py-db"    d="M 965 138 L 965 400" />
+                <path class="edgeflow" data-edge="py-db" d="M 965 138 L 965 400" />
+              </svg>
+              <span class="edge-label" data-edge="fe-api"  style="left: 340px; top: 232px;">REST · JSON</span>
+              <span class="edge-label" data-edge="api-py"  style="left: 762px; top: 152px;">gRPC · protobuf</span>
+              <span class="edge-label" data-edge="api-db"  style="left: 762px; top: 380px;">JDBC · JPA</span>
+              <span class="edge-label" data-edge="py-db"   style="left: 965px; top: 269px;">SQL · psycopg2</span>
+              <button class="arch-node" type="button" data-node="frontend" style="left: 0; top: 200px;">
+                <span class="node-icon" data-icon="grid" data-size="26"></span>
+                <span><h3>Frontend</h3><p>React 19 · Vite · TS<br>:5173</p></span>
+              </button>
+              <button class="arch-node" type="button" data-node="api" style="left: 400px; top: 200px;">
+                <span class="node-icon" data-icon="spark" data-size="26"></span>
+                <span><h3>API Spring Boot</h3><p>Java 25 · 21 REST ops<br>:8080 · OpenAPI 3.1</p></span>
+              </button>
+              <button class="arch-node" type="button" data-node="facial" style="left: 820px; top: 20px;">
+                <span class="node-icon" data-icon="user" data-size="26"></span>
+                <span><h3>Reconocimiento</h3><p>Python · InsightFace<br>gRPC :9090 · buffalo_l</p></span>
+              </button>
+              <button class="arch-node" type="button" data-node="db" style="left: 820px; top: 400px;">
+                <span class="node-icon" data-icon="pin" data-size="26"></span>
+                <span><h3>Postgres + pgvector</h3><p>Supabase · VECTOR(512)<br>6 tablas · SSL</p></span>
+              </button>
+            </div>
+            <div style="display: flex; gap: 14px; margin-top: 18px; --d: 300ms;" data-anim>
+              <button class="pbtn pbtn-primary" id="arch-tour" type="button" aria-pressed="false">
+                <span data-icon="flame" data-size="14"></span> Recorrido automático
+              </button>
+              <span class="slide-sub" style="font-size: 17px; align-self: center;">Clic en cada servicio para explorarlo. Las líneas animadas muestran por dónde va cada dato.</span>
+            </div>
+          </div>
+          <aside class="arch-detail panel" data-anim="right" style="--d: 240ms;" id="arch-detail">
+            <h3><span id="ad-icon" data-icon="ball" data-size="26" style="color: var(--poke-500);"></span><span id="ad-title">Frontend</span></h3>
+            <p class="ad-desc" id="ad-desc"></p>
+            <div class="ad-ports" id="ad-ports"></div>
+            <div class="chips-row" id="ad-chips"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ═══════════ 06 · PRIMER INTENTO DE DESPLIEGUE ═══════════ -->
+      <section class="slide" id="s-deploy-render" data-title="Primer intento: Render">
+        <header>
+          <h2 class="slide-title">Primer intento: Render</h2>
+        </header>
+        <div class="deploy-flow">
+          <div class="deploy-node" data-anim="left" style="--d: 100ms;">
+            <h3>GitHub Pages</h3>
+            <p>La aplicación React estática, publicada desde el repositorio.</p>
+          </div>
+          <span class="deploy-arrow" data-icon="arrowRight" data-size="28"></span>
+          <div class="deploy-node" data-anim style="--d: 180ms; border-color: var(--sky-400);">
+            <h3>Render · Free</h3>
+            <div class="deploy-stack">
+              <span>Spring Boot · API REST</span>
+              <span>Reconocimiento facial · gRPC</span>
+            </div>
+          </div>
+          <span class="deploy-arrow" data-icon="arrowRight" data-size="28"></span>
+          <div class="deploy-node" data-anim="right" style="--d: 260ms;">
+            <h3>Supabase</h3>
+            <p>PostgreSQL y pgvector, accesible con conexión SSL.</p>
+          </div>
+        </div>
+        <div style="margin-top: 34px; text-align: center;">
+          <button class="pbtn pbtn-primary" id="render-reveal" type="button" aria-expanded="false" aria-controls="render-limit">
+            Revelar por qué no cabía
+          </button>
+        </div>
+        <div id="render-limit" hidden>
+          <div class="deploy-memory">
+            <span class="memory-value">~1,3 GB</span>
+            <span class="memory-vs">necesarios para el contenedor</span>
+            <span class="memory-value">512 MB</span>
+            <span class="memory-vs">Render Free</span>
+          </div>
+          <p class="slide-sub" style="margin-top: 20px; text-align: center;">
+            El modelo facial y la API no cabían en la memoria de la capa gratuita.
+          </p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 07 · DESPLIEGUE ACTUAL ═══════════ -->
+      <section class="slide" id="s-deploy-pi" data-title="Despliegue actual">
+        <header>
+          <h2 class="slide-title">Despliegue actual</h2>
+        </header>
+        <div class="deploy-flow">
+          <div class="deploy-node" data-anim="left" style="--d: 100ms;">
+            <h3>GitHub Pages</h3>
+            <p>La SPA llama a la API usando HTTPS.</p>
+          </div>
+          <span class="deploy-arrow" data-icon="arrowRight" data-size="28"></span>
+          <div class="deploy-node" data-anim style="--d: 180ms; border-color: var(--leaf-500);">
+            <div class="deploy-swap">
+              <del class="deploy-old">Render · Free</del>
+              <h3 class="deploy-current">Raspberry Pi</h3>
+            </div>
+            <div class="deploy-stack">
+              <span>Caddy · HTTPS / TLS</span>
+              <span>Spring Boot · :8080</span>
+              <span>Facial gRPC · :9090 interno</span>
+            </div>
+          </div>
+          <span class="deploy-arrow" data-icon="arrowRight" data-size="28"></span>
+          <div class="deploy-node" data-anim="right" style="--d: 260ms;">
+            <h3>Supabase</h3>
+            <p>PostgreSQL + pgvector, compartido por la API y el servicio facial.</p>
+          </div>
+        </div>
+        <div class="deploy-route-note" data-anim style="--d: 360ms;">
+          <span data-icon="lock" data-size="24" style="color: var(--leaf-700);"></span>
+          <span>El router reenvía los puertos <strong>80 y 443</strong> a la Raspberry Pi. <strong>Caddy</strong> obtiene el certificado de Let's Encrypt y hace proxy HTTPS a Spring Boot en <strong>:8080</strong>; el gRPC facial en <strong>:9090</strong> queda interno.</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ 08 · STACK ═══════════ -->
+      <section class="slide" id="s-stack" data-title="Tecnologías principales" data-entry="005"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº005</span>
+            <h2 class="slide-title">Tecnologías principales</h2>
+          </div>
+        </header>
+        <div class="grid" style="grid-template-columns: repeat(4, 1fr); margin-top: 54px; gap: 30px;">
+          <div class="feat" data-anim style="--d: 160ms; border-color: var(--type-teacher);">
+            <span class="feat-icon" data-icon="spark" data-size="44" style="color: var(--type-teacher);"></span>
+            <h3>Spring Boot 4</h3>
+            <p>API REST con Java 25, seguridad JWT y OpenAPI 3.1 generado por springdoc. Valida identidad y solicitudes antes de ejecutar cada operación.</p>
+            <div class="chips-row"><span class="chip" style="padding: 3px 8px;">3.356 líneas</span><span class="chip" style="padding: 3px 8px;">21 endpoints</span></div>
+          </div>
+          <div class="feat" data-anim style="--d: 250ms; border-color: var(--type-actor);">
+            <span class="feat-icon" data-icon="grid" data-size="44" style="color: var(--type-actor);"></span>
+            <h3>React 19 · Vite</h3>
+            <p>SPA con Tailwind 4, TypeScript y Vitest. Estética pixel-art pura CSS: sin librerías de componentes.</p>
+            <div class="chips-row"><span class="chip" style="padding: 3px 8px;">6.464 líneas</span><span class="chip" style="padding: 3px 8px;">22 tests</span></div>
+          </div>
+          <div class="feat" data-anim style="--d: 340ms; border-color: var(--type-meme);">
+            <span class="feat-icon" data-icon="user" data-size="44" style="color: var(--type-meme);"></span>
+            <h3>Python · gRPC</h3>
+            <p>InsightFace buffalo_l sobre CPU: SCRFD detecta, ArcFace resume la cara en 512 números. Dos RPC: identify y create.</p>
+            <div class="chips-row"><span class="chip" style="padding: 3px 8px;">306 líneas</span><span class="chip" style="padding: 3px 8px;">10 MiB máx</span></div>
+          </div>
+          <div class="feat" data-anim style="--d: 430ms; border-color: var(--type-writer);">
+            <span class="feat-icon" data-icon="pin" data-size="44" style="color: var(--type-writer);"></span>
+            <h3>Postgres · pgvector</h3>
+            <p>Supabase gestionado con SSL. Usuarios, capturas y catálogo conviven con face_embeddings VECTOR(512): sin motor extra.</p>
+            <div class="chips-row"><span class="chip" style="padding: 3px 8px;">4 entidades JPA</span><span class="chip" style="padding: 3px 8px;">6 tablas en total</span></div>
+          </div>
+        </div>
+        <div class="chips-row" style="margin-top: 44px; justify-content: center; --d: 520ms;" data-anim>
+          <span class="chip">Java 25</span>
+          <span class="chip">TypeScript 7</span>
+          <span class="chip">Python 3</span>
+          <span class="chip">OpenAPI 3.1</span>
+          <span class="chip">proto3</span>
+          <span class="chip">Tailwind 4</span>
+          <span class="chip chip-leaf">Vitest · oxlint</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ 09 · SPRING BOOT POR CAPAS ═══════════ -->
+      <section class="slide" id="s-spring-arch" data-title="Spring Boot: arquitectura por capas">
+        <header>
+          <h2 class="slide-title">Spring Boot: arquitectura por capas</h2>
+        </header>
+        <p class="slide-sub" style="margin-top: 16px;">
+          Los controladores traducen HTTP; los servicios coordinan los casos de uso; los repositorios aíslan el acceso a datos.
+        </p>
+        <div class="spring-layer-flow">
+          <article class="spring-layer" data-anim="left" style="--d: 100ms;">
+            <span class="layer-name">Entrada</span>
+            <h3>REST</h3>
+            <p>React · JSON · HTTP</p>
+          </article>
+          <span class="spring-layer-arrow" data-icon="arrowRight" data-size="24"></span>
+          <article class="spring-layer" data-anim style="--d: 180ms;">
+            <span class="layer-name">Presentation</span>
+            <h3>Controllers</h3>
+            <p>Endpoints, DTOs y validación</p>
+          </article>
+          <span class="spring-layer-arrow" data-icon="arrowRight" data-size="24"></span>
+          <article class="spring-layer" data-anim style="--d: 260ms; border-color: var(--poke-400);">
+            <span class="layer-name">Application</span>
+            <h3>Services</h3>
+            <p>Interfaces y casos de uso</p>
+          </article>
+          <span class="spring-layer-arrow" data-icon="arrowRight" data-size="24"></span>
+          <article class="spring-layer" data-anim style="--d: 340ms;">
+            <span class="layer-name">Persistence</span>
+            <h3>Repositories</h3>
+            <p>Spring Data JPA</p>
+          </article>
+          <span class="spring-layer-arrow" data-icon="arrowRight" data-size="24"></span>
+          <article class="spring-layer" data-anim="right" style="--d: 420ms;">
+            <span class="layer-name">Datos</span>
+            <h3>Supabase</h3>
+            <p>PostgreSQL + pgvector</p>
+          </article>
+        </div>
+        <div class="spring-branch" data-anim style="--d: 500ms;">
+          <div>
+            <h3>Ruta de reconocimiento facial</h3>
+            <p>El servicio de capturas delega la identificación al microservicio Python.</p>
+          </div>
+          <div class="spring-branch-flow">
+            <span class="spring-branch-node">CaptureService</span>
+            <span data-icon="arrowRight" data-size="22"></span>
+            <span class="spring-branch-node">gRPC · protobuf</span>
+            <span data-icon="arrowRight" data-size="22"></span>
+            <span class="spring-branch-node">InsightFace</span>
+          </div>
+        </div>
+        <div class="spring-support" data-anim style="--d: 580ms;">
+          <span class="chip chip-poke">Spring Security · JWT</span>
+          <span class="chip">Bean Validation</span>
+          <span class="chip chip-sky">@RestControllerAdvice</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ 10 · API Y PERSISTENCIA ═══════════ -->
+      <section class="slide" id="s-api" data-title="API y persistencia">
+        <header>
+          <h2 class="slide-title">API y persistencia</h2>
+        </header>
+        <div class="api-detail-layout" style="margin-top: 32px;">
+          <div>
+            <div class="codeblock" data-anim="left" style="--d: 140ms; font-size: 15px; line-height: 1.8;">
+              <div class="codehead"><span>consulta del catálogo</span><span>GET · REST</span></div>
+GET /famous
+  ?page=0&amp;size=20
+  &amp;sort=pokedexNumber,asc
+  &amp;type=…&amp;category=…
+
+→ Page&lt;FamousResponse&gt;
+            </div>
+            <p class="slide-sub" data-anim style="--d: 240ms; margin-top: 20px; font-size: 18px;">
+              Solo el catálogo está paginado. Usuarios, ranking, amistades e historial se devuelven como listas.
+            </p>
+          </div>
+          <div class="api-notes">
+            <article class="api-note" data-anim="right" style="--d: 160ms;">
+              <h3>Pageable + filtros</h3>
+              <p><strong>Pageable</strong> admite ordenar y combinar tipo/categoría; un valor desconocido devuelve <strong>400</strong>. Cada resultado incluye recuentos de capturas y usuarios distintos.</p>
+            </article>
+            <article class="api-note" data-anim="right" style="--d: 250ms;">
+              <h3>DTO + JPA</h3>
+              <p><strong>Spring Data JPA</strong> resuelve consultas paginadas. Los DTO separan el contrato HTTP de las entidades y <strong>@Transactional</strong> agrupa operaciones compuestas.</p>
+            </article>
+            <article class="api-note" data-anim="right" style="--d: 340ms;">
+              <h3>ETag</h3>
+              <p>Las respuestas con cuerpo llevan ETag: <strong>If-None-Match</strong> permite un 304 sin reenviar el cuerpo. Con <strong>Cache-Control: no-store</strong> sigue habiendo ida y vuelta al servidor.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 11 · ERRORES Y VALIDACIÓN ═══════════ -->
+      <section class="slide" id="s-errors" data-title="Errores y validación">
+        <header>
+          <h2 class="slide-title">Errores y validación</h2>
+        </header>
+        <div class="api-detail-layout" style="grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); margin-top: 34px;">
+          <div class="codeblock" data-anim="left" style="--d: 140ms; font-size: 14px; line-height: 1.8;">
+            <div class="codehead"><span>respuesta común</span><span>ErrorDTO</span></div>
+{
+  <span class="tok-f">timestamp</span>: <span class="tok-s">"…"</span>,
+  <span class="tok-f">status</span>: <span class="tok-n">400</span>,
+  <span class="tok-f">error</span>: <span class="tok-s">"Bad Request"</span>,
+  <span class="tok-f">message</span>: <span class="tok-s">"…"</span>,
+  <span class="tok-f">path</span>: <span class="tok-s">"/famous"</span>,
+  <span class="tok-f">details</span>: [<span class="tok-c">campo: motivo</span>]
+}
+          </div>
+          <div class="api-notes">
+            <article class="api-note" data-anim="right" style="--d: 170ms;">
+              <h3>Validación</h3>
+              <p><strong>Jakarta Bean Validation</strong> comprueba formatos, campos obligatorios y límites antes de procesar la petición; los detalles indican qué campo falló.</p>
+            </article>
+            <article class="api-note" data-anim="right" style="--d: 260ms;">
+              <h3>Imágenes</h3>
+              <p>Máximo <strong>10 MB por archivo</strong> y <strong>12 MB por petición</strong>. Si se excede el límite, la API responde <strong>413</strong>.</p>
+            </article>
+            <article class="api-note" data-anim="right" style="--d: 350ms;">
+              <h3>Errores HTTP</h3>
+              <p><strong>@RestControllerAdvice</strong> y los handlers de seguridad mantienen el mismo ErrorDTO. gRPC unavailable → <strong>503</strong>; deadline excedido → <strong>504</strong>.</p>
+            </article>
+          </div>
+        </div>
+        <div class="chips-row" data-anim style="--d: 470ms; margin-top: 24px; justify-content: center;">
+          <span class="chip chip-rose">400 · petición inválida</span>
+          <span class="chip chip-rose">401 / 403 · acceso</span>
+          <span class="chip chip-amber">413 · carga demasiado grande</span>
+          <span class="chip chip-sky">503 / 504 · dependencia externa</span>
+          <span class="chip">Actuator: health sin detalles</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ 12 · RESILIENCIA GRPC ═══════════ -->
+      <section class="slide" id="s-resilience" data-title="Resiliencia gRPC">
+        <header>
+          <h2 class="slide-title">Reconocimiento asíncrono y resiliente</h2>
+        </header>
+        <div class="flow-row" style="margin-top: 34px;">
+          <div class="flow-step" data-anim style="--d: 120ms;">
+            <span class="fs-no">1</span>
+            <h3>La API delega</h3>
+            <p><strong>CaptureService</strong> llama al reconocedor por gRPC con mensajes Protocol Buffers.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 170ms;"></span>
+          <div class="flow-step" data-anim style="--d: 220ms;">
+            <span class="fs-no">2</span>
+            <h3>Respuesta asíncrona</h3>
+            <p><strong>FutureStub</strong> y CompletableFuture integran la respuesta con el endpoint HTTP.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 270ms;"></span>
+          <div class="flow-step" data-anim style="--d: 320ms;">
+            <span class="fs-no">3</span>
+            <h3>Tiempo acotado</h3>
+            <p>Deadline gRPC de <strong>60 s</strong>; los callbacks de JPA usan un pool acotado.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 370ms;"></span>
+          <div class="flow-step" data-anim style="--d: 420ms; border-color: var(--leaf-500);">
+            <span class="fs-no" style="background: var(--leaf-500);">4</span>
+            <h3>Circuit breaker</h3>
+            <p>Detiene temporalmente llamadas al servicio si detecta fallos de disponibilidad.</p>
+          </div>
+        </div>
+        <div class="grid grid-2" style="margin-top: 30px; gap: 28px; align-items: stretch;">
+          <div class="breaker-panel panel" data-anim="left" style="--d: 500ms;">
+            <h3>Estados y umbrales</h3>
+            <div class="breaker-states">
+              <span class="breaker-state">CLOSED<br><small>normal</small></span>
+              <span class="breaker-arrow">→</span>
+              <span class="breaker-state open">OPEN<br><small>pausa</small></span>
+              <span class="breaker-arrow">→</span>
+              <span class="breaker-state half-open">HALF-OPEN<br><small>prueba</small></span>
+            </div>
+            <p>Ventana de <strong>20</strong> llamadas; mínimo <strong>10</strong>; abre con <strong>50 %</strong> de fallos, espera <strong>10 s</strong> y permite <strong>5</strong> pruebas.</p>
+          </div>
+          <div class="panel-muted" data-anim="right" style="--d: 560ms; border-color: var(--amber-400);">
+            <h3 style="font-family: var(--font-pixel); font-size: 18px; margin-bottom: 12px;">Alcance real</h3>
+            <p class="slide-sub" style="font-size: 18px;">El fallback conserva errores funcionales de la foto y traduce indisponibilidad a 503. Hay deadline y Circuit Breaker; <strong>no hay política Retry ni Bulkhead de Resilience4j configurado</strong>. El pool acotado limita callbacks, pero no equivale a ese Bulkhead.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 13 · LÍMITES Y CACHÉ ═══════════ -->
+      <section class="slide" id="s-guardrails" data-title="Límites y caché">
+        <header>
+          <h2 class="slide-title">Límites por endpoint y caché</h2>
+        </header>
+        <div class="grid grid-2" style="margin-top: 34px; gap: 32px; align-items: stretch;">
+          <div class="panel" data-anim="left" style="--d: 140ms;">
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px;">
+              <span class="feat-icon" data-icon="clock" data-size="24"></span>
+              <h3 style="font-family: var(--font-pixel); font-size: 20px;">Rate limiting · Bucket4j</h3>
+            </div>
+            <ul class="dex-list" style="gap: 11px;">
+              <li style="font-size: 18px;"><span class="li-icon" data-icon="lock" data-size="18"></span><span><strong>Login:</strong> 5 cada 5 min · <strong>registro:</strong> 5 por hora.</span></li>
+              <li style="font-size: 18px;"><span class="li-icon" data-icon="lock" data-size="18"></span><span><strong>Refresh:</strong> 10 cada 10 min · <strong>identificación:</strong> 10 cada 10 min.</span></li>
+            </ul>
+            <p class="slide-sub" style="font-size: 17px; margin-top: 18px;">Al superar el límite: <strong>429 + Retry-After</strong>. Las respuestas aceptadas informan X-Rate-Limit-Remaining.</p>
+            <p class="label-pixel" style="font-size: 12px; margin-top: 12px; color: var(--ink-500);">Cubo por usuario autenticado o, si no hay sesión, por IP.</p>
+          </div>
+          <div class="panel" data-anim="right" style="--d: 220ms;">
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 20px;">
+              <span class="feat-icon" data-icon="spark" data-size="24" style="color: var(--sky-400);"></span>
+              <h3 style="font-family: var(--font-pixel); font-size: 20px;">Lecturas frecuentes · Caffeine</h3>
+            </div>
+            <div class="chips-row">
+              <span class="chip chip-sky">Catálogo · 5 min</span>
+              <span class="chip chip-violet">Ranking · 1 h</span>
+              <span class="chip chip-amber">Historial · 15 min</span>
+            </div>
+            <p class="slide-sub" style="font-size: 17px; margin-top: 18px;">Las capturas invalidan estas cachés; otras escrituras pueden tardar hasta que expire su TTL.</p>
+          </div>
+        </div>
+        <div class="panel-muted" data-anim style="--d: 340ms; margin-top: 26px; padding: 18px 24px; display: flex; align-items: center; gap: 14px;">
+          <span data-icon="warning" data-size="22" style="color: var(--amber-400);"></span>
+          <p class="slide-sub" style="font-size: 17px;">Rate limiting y cachés viven en memoria local: <strong>no se comparten entre réplicas</strong>. X-Forwarded-For solo es fiable detrás de un proxy de confianza.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 14 · FLUJO Y DOCUMENTACIÓN ═══════════ -->
+      <section class="slide" id="s-domain-docs" data-title="Flujo y documentación">
+        <header>
+          <h2 class="slide-title">Capturas consistentes y API documentada</h2>
+        </header>
+        <div class="grid grid-2" style="grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); margin-top: 34px; gap: 32px; align-items: stretch;">
+          <div data-anim="left" style="--d: 140ms;">
+            <h3 style="font-family: var(--font-pixel); font-size: 20px; margin-bottom: 18px;">Flujo de una captura</h3>
+            <div class="flow-row" style="margin-top: 0; flex-direction: column; gap: 10px;">
+              <div class="flow-step" style="padding: 15px 18px; flex-direction: row; align-items: center;"><span class="fs-no">1</span><p><strong>Usuario autenticado</strong> solicita identificar una imagen.</p></div>
+              <div class="flow-step" style="padding: 15px 18px; flex-direction: row; align-items: center;"><span class="fs-no">2</span><p>La API consulta al servicio facial por gRPC.</p></div>
+              <div class="flow-step" style="padding: 15px 18px; flex-direction: row; align-items: center; border-color: var(--leaf-500);"><span class="fs-no" style="background: var(--leaf-500);">3</span><p>Si es la <strong>primera captura</strong>, persiste el resultado y actualiza la puntuación en una transacción.</p></div>
+            </div>
+            <p class="slide-sub" style="font-size: 17px; margin-top: 16px;">Repetir no crea otra fila ni suma puntos otra vez; la respuesta indica si ya existía y devuelve la similitud.</p>
+          </div>
+          <div data-anim="right" style="--d: 220ms;">
+            <h3 style="font-family: var(--font-pixel); font-size: 20px; line-height: 1.35;">OpenAPI + Swagger UI</h3>
+            <p class="slide-sub" style="font-size: 18px; margin-top: 12px;">La documentación nace de las anotaciones de controladores, respuestas HTTP, DTOs y seguridad.</p>
+            <div class="codeblock" style="font-size: 13px; line-height: 1.8; margin-top: 18px; box-shadow: none;">
+              <div class="codehead"><span>generación reproducible</span><span>Maven</span></div>
+$ ./mvnw verify
+<span class="tok-c"># perfil openapi · H2 en memoria</span>
+→ docs/openapi.json
+<span class="tok-c"># sin PostgreSQL ni gRPC externos</span>
+            </div>
+            <div class="chips-row" style="margin-top: 16px;">
+              <span class="chip chip-sky">Swagger UI · /swagger-ui.html</span>
+              <span class="chip">OpenAPI · /v3/api-docs</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 15 · RECONOCIMIENTO FACIAL ═══════════ -->
+      <section class="slide" id="s-pipe" data-title="Reconocimiento facial" data-entry="006" data-widget="pipe" data-ach="vector-hunter"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº006</span>
+            <h2 class="slide-title">Reconocimiento facial</h2>
+          </div>
+        </header>
+        <div class="pipe-wrap">
+          <div class="pipe-stages">
+            <button class="pipe-stage-chip" type="button" data-stage="0" aria-pressed="true"><span class="ps-no">1</span> La foto</button>
+            <button class="pipe-stage-chip" type="button" data-stage="1" aria-pressed="false"><span class="ps-no">2</span> Detección de caras</button>
+            <button class="pipe-stage-chip" type="button" data-stage="2" aria-pressed="false"><span class="ps-no">3</span> Embedding 512-d</button>
+            <button class="pipe-stage-chip" type="button" data-stage="3" aria-pressed="false"><span class="ps-no">4</span> Similitud coseno</button>
+            <button class="pipe-stage-chip" type="button" data-stage="4" aria-pressed="false"><span class="ps-no">5</span> Veredicto</button>
+            <button class="pbtn" type="button" id="pipe-replay" style="margin-top: auto;"><span data-icon="arrowRight" data-size="14"></span> Repetir</button>
+          </div>
+          <div class="pipe-scene">
+            <div class="pipe-canvas" data-anim style="--d: 200ms;">
+              <div class="scene" data-scene="0">
+                <div class="facephoto">
+                  <span class="ph-tag">IMG_4021.JPG · 2,3 MiB</span>
+                  <span class="pixel-face" data-icon="user" data-size="150"></span>
+                </div>
+                <div class="chips-row" style="flex-direction: column; align-items: flex-start;">
+                  <span class="chip chip-poke">Cámara o archivo</span>
+                  <span class="chip">Máx 10 MiB</span>
+                  <span class="chip">Máx 4096 × 4096 · 16 Mpx</span>
+                </div>
+              </div>
+              <div class="scene" data-scene="1">
+                <div class="facephoto">
+                  <span class="ph-tag">IMG_4021.JPG</span>
+                  <span class="pixel-face" data-icon="user" data-size="150"></span>
+                  <div class="facebox">
+                    <span class="fb-corner tl"></span><span class="fb-corner tr"></span>
+                    <span class="fb-corner bl"></span><span class="fb-corner br"></span>
+                    <span class="fb-label">CARA 1 · 99%</span>
+                  </div>
+                </div>
+                <div class="chips-row" style="flex-direction: column; align-items: flex-start;">
+                  <span class="chip chip-sky">SCRFD · det 640×640</span>
+                  <span class="chip">buffalo_l · CPU</span>
+                  <span class="chip chip-rose">0 caras → 412 FAILED_PRECONDITION</span>
+                </div>
+              </div>
+              <div class="scene" data-scene="2">
+                <div style="display: flex; flex-direction: column; gap: 16px; align-items: center;">
+                  <div class="vect" id="vect-bars"></div>
+                  <span class="label-pixel">512 dimensiones · normalizado (|v| = 1)</span>
+                </div>
+                <div class="chips-row" style="flex-direction: column; align-items: flex-start;">
+                  <span class="chip chip-violet">ArcFace · w600k_r50</span>
+                  <span class="chip">1 cara = 1 punto del espacio</span>
+                  <span class="chip chip-ink">normed_embedding</span>
+                </div>
+              </div>
+              <div class="scene" data-scene="3" style="flex-direction: column; justify-content: center;">
+                <div class="gauge">
+                  <div class="gauge-title"><span>Similitud con las muestras de Freddie</span><span style="color: var(--leaf-700);">0,87</span></div>
+                  <div class="gauge-track">
+                    <div class="gauge-fill" style="width: 87%;"></div>
+                    <div class="gauge-mark" style="left: 70%;"><span class="gm-label">0,70</span></div>
+                    <div class="gauge-mark" style="left: 85%;"><span class="gm-label">0,85</span></div>
+                  </div>
+                  <div class="gauge-scale"><span>0,00</span><span>0,25</span><span>0,50</span><span>0,75</span><span>1,00</span></div>
+                </div>
+                <div class="codeblock" style="font-size: 18px; padding: 14px 22px; box-shadow: none; margin-top: 26px;">
+                  cos(A, B) = <span class="tok-f">dot</span>(A, B) / (‖A‖ · ‖B‖)  <span class="tok-c">→ ∈ [−1, 1]</span>
+                </div>
+              </div>
+              <div class="scene" data-scene="4">
+                <div class="capture-card">
+                  <div class="cc-head">
+                    <span class="label-pixel" style="color: var(--legendary);">Nº002</span>
+                    <span class="badge badge-legendary">Legendario</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 14px;">
+                    <span data-icon="ball" data-size="44" style="color: var(--poke-500);"></span>
+                    <div>
+                      <p class="cc-name">Freddie</p>
+                      <p class="label-pixel type-musician" style="font-size: 11px;">Músico</p>
+                    </div>
+                  </div>
+                  <div class="cc-sim">0,87</div>
+                  <div class="chips-row">
+                    <span class="chip chip-leaf" style="padding: 4px 10px;">≥ 0,70 · captura ✓</span>
+                    <span class="chip chip-amber" style="padding: 4px 10px;">≥ 0,85 · nueva muestra</span>
+                  </div>
+                </div>
+                <div class="chips-row" style="flex-direction: column; align-items: flex-start;">
+                  <span class="chip chip-leaf">La captura pasa a tu colección</span>
+                  <span class="chip chip-amber">La foto se guarda como muestra futura</span>
+                  <span class="chip chip-poke">¡La Pokédex aprende de cada caza!</span>
+                </div>
+              </div>
+            </div>
+            <div class="pipe-desc">
+              <span class="pd-num" id="pd-num">1/5</span>
+              <p class="pd-text" id="pd-text">La foto llega al servicio facial por gRPC: bytes puros, sin tocar disco.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 16 · SESIÓN Y SEGURIDAD ═══════════ -->
+      <section class="slide" id="s-auth" data-title="Sesión y seguridad" data-entry="008" data-ach="shield-master"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº008</span>
+            <h2 class="slide-title">Sesión y seguridad</h2>
+          </div>
+        </header>
+        <div class="flow-row">
+          <div class="flow-step" data-anim style="--d: 160ms;">
+            <span class="fs-no">1</span>
+            <h3>Login</h3>
+            <p>BCrypt valida la contraseña y la API emite el par: <strong>JWT + refresh</strong>.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 210ms;"></span>
+          <div class="flow-step" data-anim style="--d: 240ms;">
+            <span class="fs-no">2</span>
+            <h3>Cada petición</h3>
+            <p><strong>Bearer JWT</strong> HS256 · 15 min · sub = UUID del cazador.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 290ms;"></span>
+          <div class="flow-step" data-anim style="--d: 320ms;">
+            <span class="fs-no">3</span>
+            <h3>Expira</h3>
+            <p>Sin drama: el <strong>refresh opaco</strong> de 24 h entra en escena.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 370ms;"></span>
+          <div class="flow-step" data-anim style="--d: 400ms;">
+            <span class="fs-no">4</span>
+            <h3>Rota</h3>
+            <p>Cada refresh <strong>invalida el anterior</strong>: el que viaja es siempre nuevo.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 450ms;"></span>
+          <div class="flow-step" data-anim style="--d: 480ms;">
+            <span class="fs-no">5</span>
+            <h3>Reuso</h3>
+            <p>Un token viejo se <strong>detecta y revoca</strong>. 404, y a reloguear.</p>
+          </div>
+        </div>
+        <div class="grid grid-3" style="margin-top: 44px;">
+          <div class="panel" data-anim style="--d: 560ms;">
+            <h3 style="font-family: var(--font-pixel); font-size: 16px; margin-bottom: 14px;">Lo que viaja</h3>
+            <div class="chips-row"><span class="chip chip-poke">JWT HS256</span><span class="chip">exp 15 min</span><span class="chip">sub: UUID</span><span class="chip">claim: name</span></div>
+          </div>
+          <div class="panel" data-anim style="--d: 640ms;">
+            <h3 style="font-family: var(--font-pixel); font-size: 16px; margin-bottom: 14px;">Lo que se guarda</h3>
+            <div class="chips-row"><span class="chip chip-leaf">BCrypt · 8–72 chars</span><span class="chip">refresh 24 h</span><span class="chip chip-leaf">solo el hash del refresh</span></div>
+          </div>
+          <div class="panel" data-anim style="--d: 720ms;">
+            <h3 style="font-family: var(--font-pixel); font-size: 16px; margin-bottom: 14px;">Lo que se rechaza</h3>
+            <div class="chips-row"><span class="chip chip-rose">401 sin token / expirado</span><span class="chip chip-rose">404 reuso</span><span class="chip">ErrorDTO uniforme</span></div>
+          </div>
+        </div>
+        <p class="slide-sub" style="margin-top: 34px; text-align: center; color: var(--ink-500); --d: 800ms;" data-anim>
+          Objetivo de diseño: sesión transparente para el usuario y sin ventanas de robo largas.
+        </p>
+      </section>
+
+      <!-- ═══════════ 17 · FRONTEND CON IA ═══════════ -->
+      <section class="slide" id="s-ia" data-title="Frontend con IA" data-entry="009" data-ach="ai-master"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">Nº009</span>
+            <h2 class="slide-title">Desarrollo del frontend con IA</h2>
+          </div>
+        </header>
+        <div class="flow-row">
+          <div class="flow-step" data-anim style="--d: 160ms; border-color: var(--violet-400);">
+            <span class="fs-no" style="background: var(--violet-400);">1</span>
+            <h3>Contrato vivo</h3>
+            <p>Springdoc genera <strong>openapi.json</strong> (OpenAPI 3.1) desde el código Java, y se versiona en el repo.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 210ms;"></span>
+          <div class="flow-step" data-anim style="--d: 240ms; border-color: var(--violet-400);">
+            <span class="fs-no" style="background: var(--violet-400);">2</span>
+            <h3>La IA lee</h3>
+            <p>El agente se come el contrato: <strong>tipos TS, DTOs y cliente tipado</strong> salen sin escribir una línea.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 290ms;"></span>
+          <div class="flow-step" data-anim style="--d: 320ms; border-color: var(--violet-400);">
+            <span class="fs-no" style="background: var(--violet-400);">3</span>
+            <h3>La IA escribe</h3>
+            <p>Páginas, formularios, estados de carga y error, <strong>22 tests Vitest</strong>… siguiendo la estética pixel definida.</p>
+          </div>
+          <span class="flow-arrow" data-icon="arrowRight" data-size="22" data-anim style="--d: 370ms;"></span>
+          <div class="flow-step" data-anim style="--d: 400ms; border-color: var(--violet-400);">
+            <span class="fs-no" style="background: var(--violet-400);">4</span>
+            <h3>Revisión humana</h3>
+            <p>Nosotros revisamos, ajustamos y aceptamos, centrándonos sobre todo en la estética. El bucle completo dura apenas <strong style="color: var(--poke-600);">unos minutos</strong>.</p>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns: repeat(2, 1fr); margin-top: 56px; gap: 30px;">
+          <div class="panel-muted" data-anim style="--d: 500ms;">
+            <p class="label-pixel" style="margin-bottom: 14px;">Resultado del bucle IA + contrato</p>
+            <div class="chips-row">
+              <span class="chip">15 páginas</span>
+              <span class="chip">22 componentes</span>
+              <span class="chip chip-leaf">22 tests</span>
+              <span class="chip chip-violet">Contrato OpenAPI</span>
+              <span class="chip chip-poke">Tipos coherentes</span>
+            </div>
+          </div>
+          <div class="panel" data-anim="right" style="--d: 600ms; border-color: var(--violet-400);">
+            <p class="slide-sub" style="font-size: 23px; color: var(--ink-700);">
+              «El contrato es la única fuente de verdad: si la API cambia,
+              <strong style="color: var(--violet-400);">la IA regenera</strong> y el compilador avisa
+              antes que el navegador.»
+            </p>
+          </div>
+        </div>
+        <div class="design-skill-catalog" data-anim style="--d: 700ms;">
+          <h3>Skills de diseño y anti-slop disponibles</h3>
+          <div class="design-skill-columns">
+            <div class="design-skill-group">
+              <h4>Dirección visual</h4>
+              <p>Impeccable · Design Taste · Design Taste v1 · Minimalist UI · Industrial Brutalist UI · High-End Visual Design · GPT Taste · Stitch Design Taste · Redesign Existing Projects · Brandkit</p>
+            </div>
+            <div class="design-skill-group">
+              <h4>Interacción y movimiento</h4>
+              <p>Emil Design Engineering · Apple Design · Animate · Animate Expo · Animation Performance · Animation Vocabulary · Find Animation Opportunities · Improve Animations · Mobile Native</p>
+            </div>
+            <div class="design-skill-group">
+              <h4>Imagen y prototipado</h4>
+              <p>Image-to-Code · ImageGen Frontend Web · ImageGen Frontend Mobile</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 18 · LA PRESENTACIÓN ═══════════ -->
+      <section class="slide" id="s-ai-joke" data-title="La presentación también la hizo una IA">
+        <div class="cover">
+          <p class="mega-title" data-anim style="font-size: 66px; max-width: 1300px;">
+            Esta presentación, evidentemente,<br>la hizo la misma IA.
+          </p>
+          <p class="slide-sub" data-anim style="--d: 180ms;">Esta vez no había contrato OpenAPI.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 19 · CIERRE ═══════════ -->
+      <section class="slide" id="s-end" data-title="Atrápalos a todos" data-ach="start-hunt"
+       >
+        <div class="cover">
+          <span class="float-ball float" style="top: 140px; right: 300px;" data-icon="ball" data-size="34"></span>
+          <span class="float-ball float d1" style="top: 240px; left: 280px;" data-icon="ball" data-size="26"></span>
+          <div data-anim="pop"><span data-icon="ball" data-size="110" style="color: var(--poke-500);"></span></div>
+          <h1 class="mega-title" data-anim style="--d: 140ms; font-size: 76px;">Atrápalos a todos</h1>
+          <p class="slide-sub" data-anim style="--d: 260ms; max-width: 940px;">
+            Apunta con la cámara, reconoce el rostro y añade la captura a tu colección.
+            <strong>¿A quién vas a capturar primero?</strong>
+          </p>
+          <div class="chips-row" data-anim style="--d: 380ms;">
+            <span class="chip chip-poke">Prueba la demo</span>
+            <span class="chip">Pokédex</span>
+            <span class="chip">Capturas</span>
+            <span class="chip chip-sky">Ranking</span>
+          </div>
+          <p class="authors" data-anim style="--d: 480ms;">Asier CL · Izan Monterroso</p>
+          <p class="label-pixel" data-anim style="--d: 560ms;">
+            CatchThemAll · reconocimiento facial y colección de famosos
+          </p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 20 · ANEXO A · PGVECTOR ═══════════ -->
+      <section class="slide" id="s-ax-a" data-title="Anexo A · pgvector" data-annex="A"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">ANEXO A</span>
+            <h2 class="slide-title" style="font-size: 32px;">pgvector en PostgreSQL</h2>
+          </div>
+        </header>
+        <div class="grid grid-2" style="margin-top: 40px; gap: 44px; align-items: start;">
+          <div>
+            <ul class="dex-list">
+              <li data-anim="left" style="--d: 160ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>VECTOR(512):</strong> el tipo de columna nativo de pgvector para los embeddings de InsightFace.</span></li>
+              <li data-anim="left" style="--d: 230ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>psycopg2 + register_vector:</strong> el servicio Python inserta numpy arrays sin serialización manual.</span></li>
+              <li data-anim="left" style="--d: 300ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>Hoy:</strong> índice B-tree por name; comparamos solo las muestras del famoso en numpy.</span></li>
+              <li data-anim="left" style="--d: 370ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>Mañana:</strong> índice ANN (HNSW) y búsqueda global con el operador <strong>&lt;=&gt;</strong> (coseno).</span></li>
+            </ul>
+            <div class="chips-row" style="margin-top: 30px; --d: 440ms;" data-anim>
+              <span class="chip chip-violet">extensión vector</span>
+              <span class="chip">CREATE INDEX … USING hnsw</span>
+              <span class="chip chip-amber">1 − distancia = similitud</span>
+            </div>
+          </div>
+          <div class="codeblock" data-anim="right" style="--d: 240ms;">
+            <div class="codehead"><span>schema + búsqueda</span><span>SQL</span></div>
+<span class="tok-k">CREATE EXTENSION</span> <span class="tok-k">IF NOT EXISTS</span> vector;
+
+<span class="tok-k">CREATE TABLE</span> face_embeddings (
+  id        <span class="tok-k">SERIAL PRIMARY KEY</span>,
+  name      TEXT <span class="tok-k">NOT NULL</span>,
+  embedding <span class="tok-k">VECTOR</span>(<span class="tok-n">512</span>)
+);
+
+<span class="tok-c">-- similitud coseno: distancia &lt;=&gt; en pgvector</span>
+<span class="tok-k">SELECT</span> name, <span class="tok-n">1</span> - (embedding <span class="tok-k">&lt;=&gt;</span> $1) <span class="tok-k">AS</span> sim
+<span class="tok-k">FROM</span>   face_embeddings
+<span class="tok-k">ORDER BY</span> embedding <span class="tok-k">&lt;=&gt;</span> $1
+<span class="tok-k">LIMIT</span>  <span class="tok-n">1</span>;
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 21 · ANEXO B · GRPC ═══════════ -->
+      <section class="slide" id="s-ax-b" data-title="Anexo B · gRPC" data-annex="B"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">ANEXO B</span>
+            <h2 class="slide-title" style="font-size: 32px;">Contrato gRPC</h2>
+          </div>
+        </header>
+        <div class="grid grid-2" style="margin-top: 40px; gap: 44px; align-items: start;">
+          <div>
+            <ul class="dex-list">
+              <li data-anim="left" style="--d: 160ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>proto3:</strong> dos RPC (identify, create) y todo lo demás son bytes + un string. Sin JSON que engorde.</span></li>
+              <li data-anim="left" style="--d: 230ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>buffalo_l:</strong> SCRFD para detectar (640×640, CPU) y ArcFace para el embedding normalizado de 512-d.</span></li>
+              <li data-anim="left" style="--d: 300ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>Límites duros:</strong> 10 MiB por imagen, 4096² px, 16 Mpx, y una sola cara en las fotos de referencia.</span></li>
+              <li data-anim="left" style="--d: 370ms;"><span class="li-icon" data-icon="ball" data-size="24"></span><span><strong>Umbrales:</strong> &gt; 0,70 captura válida · ≥ 0,85 la foto se guarda como nueva muestra.</span></li>
+            </ul>
+            <div class="chips-row" style="margin-top: 30px; --d: 440ms;" data-anim>
+              <span class="chip chip-sky">grpc.server · 10 workers</span>
+              <span class="chip">db_lock: un cursor compartido</span>
+              <span class="chip chip-rose">abort() con códigos de estado</span>
+            </div>
+          </div>
+          <div class="codeblock" data-anim="right" style="--d: 240ms; padding: 20px 30px; line-height: 1.95;">
+            <div class="codehead"><span>proto/capture.proto</span><span>proto3</span></div>
+<span class="tok-k">service</span> CaptureService {
+  <span class="tok-k">rpc</span> identify (CaptureIdentifyRequest) <span class="tok-k">returns</span> (CaptureIdentifyResponse);
+  <span class="tok-k">rpc</span> create   (CaptureCreationRequest) <span class="tok-k">returns</span> (CaptureCreationResponse);
+}
+
+<span class="tok-k">message</span> CaptureIdentifyRequest {
+  <span class="tok-k">bytes</span>  image = <span class="tok-n">1</span>;   <span class="tok-c">// máx 10 MiB</span>
+  <span class="tok-k">string</span> name  = <span class="tok-n">2</span>;
+}
+
+<span class="tok-k">message</span> CaptureIdentifyResponse {
+  <span class="tok-k">double</span> similarity = <span class="tok-n">1</span>;  <span class="tok-c">// coseno ∈ [−1, 1]</span>
+}
+
+<span class="tok-k">message</span> CaptureCreationRequest {
+  <span class="tok-k">bytes</span>  image = <span class="tok-n">1</span>;   <span class="tok-c">// foto de referencia: 1 cara</span>
+  <span class="tok-k">string</span> name  = <span class="tok-n">2</span>;
+}
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 22 · ANEXO C · AUTH ═══════════ -->
+      <section class="slide" id="s-ax-c" data-title="Anexo C · Sesión" data-annex="C"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">ANEXO C</span>
+            <h2 class="slide-title" style="font-size: 32px;">Autenticación y tokens</h2>
+          </div>
+        </header>
+        <div class="grid grid-2" style="margin-top: 40px; gap: 44px; align-items: start;">
+          <div>
+            <ul class="dex-list">
+              <li data-anim="left" style="--d: 160ms;"><span class="li-icon" data-icon="lock" data-size="24"></span><span><strong>JWT pequeño:</strong> 15 minutos de vida; el riesgo viaja poco tiempo y menos datos.</span></li>
+              <li data-anim="left" style="--d: 230ms;"><span class="li-icon" data-icon="lock" data-size="24"></span><span><strong>Refresh opaco y rotativo:</strong> el servidor guarda su hash y emite uno nuevo en cada renovación.</span></li>
+              <li data-anim="left" style="--d: 300ms;"><span class="li-icon" data-icon="lock" data-size="24"></span><span><strong>Reuso detectado:</strong> presentar un refresh ya gastado revoca la sesión (404) y obliga a reloguear.</span></li>
+              <li data-anim="left" style="--d: 370ms;"><span class="li-icon" data-icon="lock" data-size="24"></span><span><strong>ErrorDTO:</strong> timestamp, status, error, message, path y details: la misma forma para todos los fallos.</span></li>
+            </ul>
+            <div class="chips-row" style="margin-top: 30px; --d: 520ms;" data-anim>
+              <span class="chip chip-poke">HS256 · jjwt</span>
+              <span class="chip">BCryptPasswordEncoder</span>
+              <span class="chip chip-leaf">RFC 6902 en PATCH /users/me</span>
+            </div>
+
+          </div>
+          <div class="codeblock" data-anim="right" style="--d: 240ms;">
+            <div class="codehead"><span>flujo de tokens</span><span>JWT</span></div>
+<span class="tok-c">// emisión en el login</span>
+JwtClaimsSet.<span class="tok-f">builder</span>()
+  .subject(userId.<span class="tok-f">toString</span>())   <span class="tok-c">// UUID</span>
+  .claim(<span class="tok-s">"name"</span>, user.getName())
+  .expiresIn(<span class="tok-n">15</span>, MINUTES)          <span class="tok-c">// HS256</span>
+
+<span class="tok-c">// renovación con rotación</span>
+POST /auth/refresh  { refreshToken }
+→ <span class="tok-n">200</span> { token, refreshToken }   <span class="tok-c">// nuevo par</span>
+→ <span class="tok-n">404</span> si el refresh ya se usó     <span class="tok-c">// revocación</span>
+→ <span class="tok-n">401</span> si expiró                  <span class="tok-c">// nuevo login</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 23 · ANEXO D · OPENAPI ═══════════ -->
+      <section class="slide" id="s-ax-d" data-title="Anexo D · OpenAPI→IA" data-annex="D"
+       >
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">ANEXO D</span>
+            <h2 class="slide-title" style="font-size: 32px;">OpenAPI y generación frontend</h2>
+          </div>
+        </header>
+        <div class="grid grid-2" style="margin-top: 40px; gap: 44px; align-items: start;">
+          <div>
+            <ul class="dex-list">
+              <li data-anim="left" style="--d: 160ms;"><span class="li-icon" data-icon="spark" data-size="24"></span><span><strong>La API se autodocumenta:</strong> @Tag, @Operation, @Schema en los controladores generan el contrato con springdoc.</span></li>
+              <li data-anim="left" style="--d: 230ms;"><span class="li-icon" data-icon="spark" data-size="24"></span><span><strong>El build lo versiona:</strong> el perfil openapi arranca con H2 en memoria y escribe docs/openapi.json sin servicios externos.</span></li>
+              <li data-anim="left" style="--d: 300ms;"><span class="li-icon" data-icon="spark" data-size="24"></span><span><strong>La IA no inventa:</strong> consume el contrato y genera tipos, cliente, páginas, formularios y mocks para Vitest.</span></li>
+              <li data-anim="left" style="--d: 370ms;"><span class="li-icon" data-icon="spark" data-size="24"></span><span><strong>Nosotros revisamos:</strong> la estética y las decisiones de producto siguen siendo humanas.</span></li>
+            </ul>
+            <div class="chips-row" style="margin-top: 30px; --d: 440ms;" data-anim>
+              <span class="chip chip-violet">OpenAPI 3.1</span>
+              <span class="chip">springdoc-maven-plugin</span>
+              <span class="chip chip-leaf">tests contra DTOs del contrato</span>
+            </div>
+          </div>
+          <div class="codeblock" data-anim="right" style="--d: 240ms;">
+            <div class="codehead"><span>el bucle completo</span><span>bash → ts</span></div>
+$ ./mvnw clean verify   <span class="tok-c"># perfil openapi: H2, sin servicios</span>
+→ docs/openapi.json     <span class="tok-c"># OpenAPI 3.1 · versionado</span>
+
+<span class="tok-c">// y del otro lado, generado desde el contrato:</span>
+<span class="tok-k">export interface</span> <span class="tok-f">FamousResponse</span> {
+  famousId: <span class="tok-k">string</span>; pokedexNumber: <span class="tok-k">number</span>;
+  name: <span class="tok-k">string</span>; category: <span class="tok-f">FamousCategory</span>;
+  type: <span class="tok-f">FamousType</span>; captureCount: <span class="tok-k">number</span>;
+}
+<span class="tok-k">export const</span> <span class="tok-f">famousApi</span> = { list, byId, … }
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 24 · ANEXO E · GLOSARIO ═══════════ -->
+      <section class="slide" id="s-ax-e" data-title="Anexo E · Glosario" data-annex="E">
+        <header>
+          <div class="entry-head" data-anim style="--d: 80ms;">
+            <span class="entry-no">ANEXO E</span>
+            <h2 class="slide-title" style="font-size: 32px;">Glosario técnico</h2>
+          </div>
+        </header>
+        <div class="grid grid-3" style="margin-top: 56px; gap: 30px;">
+          <div class="feat" data-anim style="--d: 160ms; border-color: var(--violet-400); padding: 32px;">
+            <span class="feat-icon" data-icon="user" data-size="24" style="color: var(--violet-400);"></span>
+            <h3>Embedding</h3>
+            <p style="font-size: 19px;">Un rostro resumido en <strong>512 números</strong>: la cara pasa a ser un punto del espacio. Caras parecidas → puntos cercanos.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 230ms; border-color: var(--sky-400); padding: 32px;">
+            <span class="feat-icon" data-icon="search" data-size="24" style="color: var(--sky-400);"></span>
+            <h3>Similitud coseno</h3>
+            <p style="font-size: 19px;">Mide el ángulo entre dos vectores: <strong>1</strong> = misma dirección, <strong>0</strong> = nada que ver. Aquí, <strong>≥ 0,70</strong> = captura válida.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 300ms; border-color: var(--leaf-500); padding: 32px;">
+            <span class="feat-icon" data-icon="spark" data-size="24" style="color: var(--leaf-500);"></span>
+            <h3>ANN · HNSW</h3>
+            <p style="font-size: 19px;">Búsqueda <strong>aproximada</strong>: en vez de comparar contra todos, salta por atajos del grafo y acierta casi siempre en <strong>~O(log n)</strong>.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 370ms; border-color: var(--poke-500); padding: 32px;">
+            <span class="feat-icon" data-icon="lock" data-size="24" style="color: var(--poke-500);"></span>
+            <h3>JWT</h3>
+            <p style="font-size: 19px;">Pase firmado (HS256) que caduca en <strong>15 min</strong>: el servidor lo verifica sin tocar la base de datos. Sin pase, no hay caza.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 440ms; border-color: var(--amber-400); padding: 32px;">
+            <span class="feat-icon" data-icon="camera" data-size="24" style="color: var(--amber-400);"></span>
+            <h3>gRPC</h3>
+            <p style="font-size: 19px;">Llamadas <strong>binarias con contrato protobuf</strong>: la foto viaja como bytes y la respuesta es un double. Sin JSON que engorde.</p>
+          </div>
+          <div class="feat" data-anim style="--d: 510ms; border-color: var(--legendary); padding: 32px;">
+            <span class="feat-icon" data-icon="check" data-size="24" style="color: var(--legendary);"></span>
+            <h3>OpenAPI</h3>
+            <p style="font-size: 19px;">El <strong>contrato de la API</strong>: qué endpoints, qué tipos y qué errores existen. Fuente de verdad para el frontend y los tests.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="hud hud-bottom">
+      <div class="hud-hints">
+        <span><span class="hint-key">←</span> <span class="hint-key">→</span> navegar</span>
+        <span><span class="hint-key">I</span> índice</span>
+        <span><span class="hint-key">F</span> pantalla completa</span>
+        <span><span class="hint-key">V</span> barra inferior</span>
+        <span><span class="hint-key">T</span> reiniciar tiempo</span>
+      </div>
+      <div class="hud-timer"><span data-icon="clock" data-size="14"></span><span id="timer">00:00</span></div>
+      <div class="hud-page"><strong id="page-cur">01</strong><span> / </span><span id="page-total">16</span><span> · build dic-3</span></div>
+    </footer>
+
+    <div id="toast" role="status" aria-live="polite">
+      <span class="t-icon" data-icon="trophy" data-size="30"></span>
+      <div>
+        <p class="t-ach">¡Logro desbloqueado!</p>
+        <p class="t-name" id="toast-name">—</p>
+      </div>
+    </div>
+
+    <div id="index-overlay">
+      <div class="ix-head">
+        <div>
+          <h2 class="slide-title" style="font-size: 30px;">Índice de diapositivas</h2>
+        </div>
+        <span class="chip">Pulsa <strong>&nbsp;I&nbsp;</strong> o &nbsp;Esc&nbsp; para cerrar</span>
+      </div>
+      <div class="ix-grid" id="ix-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ═══════════ Sprites 16×16 (portados del Frontend/src/components/ui/PixelIcon.tsx) ═══════════ */
+  var SPRITES = {
+    ball: { base: [[6,1,4,1],[4,2,8,1],[2,3,12,2],[1,5,14,2],[1,9,14,2],[2,11,12,2],[4,13,8,1],[6,14,4,1]], accent: [[1,7,14,2],[6,6,4,4],[7,7,2,2]] },
+    camera: { base: [[5,2,6,2],[1,4,14,10],[3,14,10,1]], accent: [[5,7,6,5],[6,8,4,3],[7,9,2,1]] },
+    trophy: { base: [[4,1,8,2],[3,3,10,4],[2,3,1,3],[13,3,1,3],[4,7,8,2],[7,9,2,3],[5,12,6,1],[4,13,8,2]] },
+    spark: { base: [[7,1,2,14],[1,7,14,2],[4,4,2,2],[10,4,2,2],[4,10,2,2],[10,10,2,2]] },
+    heart: { base: [[2,3,4,2],[10,3,4,2],[1,5,14,2],[2,7,12,2],[4,9,8,2],[6,11,4,2],[7,13,2,1]] },
+    pin: { base: [[6,1,4,1],[4,2,8,2],[3,4,10,3],[4,7,8,2],[5,9,6,2],[6,11,4,2],[7,13,2,2]], accent: [[6,4,4,3]] },
+    user: { base: [[6,2,4,1],[5,3,6,4],[4,9,8,1],[3,10,10,5]] },
+    users: { base: [[2,3,3,1],[1,4,5,3],[1,8,5,4],[11,3,3,1],[10,4,5,3],[10,8,5,4],[7,6,2,2],[5,10,6,3]] },
+    search: { base: [[5,2,5,1],[3,3,1,5],[11,3,1,5],[5,9,5,1],[9,8,2,2],[11,10,2,2],[12,12,2,2]] },
+    flame: { base: [[7,1,2,2],[6,3,4,2],[5,5,5,3],[4,8,8,4],[5,12,6,2],[7,13,3,1]], accent: [[7,8,3,4]] },
+    arrowRight: { base: [[2,7,9,2],[9,5,2,2],[11,7,2,2],[9,9,2,2]] },
+    arrowLeft: { base: [[5,7,9,2],[5,5,2,2],[3,7,2,2],[5,9,2,2]] },
+    close: { base: [[4,4,2,2],[6,6,2,2],[8,8,2,2],[10,10,2,2],[10,4,2,2],[8,6,2,2],[6,8,2,2],[4,10,2,2]] },
+    check: { base: [[2,8,2,2],[4,10,2,2],[6,8,2,2],[8,6,2,2],[10,4,2,2]] },
+    warning: { base: [[7,2,2,2],[6,4,4,2],[5,6,6,2],[4,8,8,2],[3,10,10,2],[2,12,12,2]], accent: [[7,5,2,4],[7,11,2,2]] },
+    lock: { base: [[5,2,6,1],[4,3,2,4],[10,3,2,4],[3,7,10,7]], accent: [[7,9,2,3]] },
+    menu: { base: [[2,4,12,2],[2,8,12,2],[2,12,12,2]] },
+    grid: { base: [[2,2,5,5],[9,2,5,5],[2,9,5,5],[9,9,5,5]] },
+    clock: { base: [[6,1,4,1],[4,2,8,1],[2,3,2,2],[12,3,2,2],[1,5,2,6],[13,5,2,6],[2,11,2,2],[12,11,2,2],[4,13,8,1],[6,14,4,1]], accent: [[7,5,2,4],[8,8,3,2]] }
+  };
+
+  function sprite(name, size, cls) {
+    var s = SPRITES[name] || SPRITES.ball;
+    var out = '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false" style="display:block';
+    if (cls) out += '';
+    out += '">';
+    (s.accent || []).forEach(function (r) {
+      out += '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" fill="var(--ink-900)"/>';
+    });
+    s.base.forEach(function (r) {
+      out += '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" fill="currentColor"/>';
+    });
+    out += '</svg>';
+    return out;
+  }
+
+  function renderIcons(root) {
+    (root.querySelectorAll('[data-icon]') || []).forEach(function (el) {
+      var txt = (el.textContent || '').trim();
+      el.innerHTML = sprite(el.getAttribute('data-icon'), parseInt(el.getAttribute('data-size') || '16', 10)) + (txt ? '<span style="font-family:inherit">' + txt + '</span>' : '');
+    });
+  }
+
+  /* ═══════════ Estado global ═══════════ */
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var entrySlides = slides.filter(function (s) { return s.dataset.entry; });
+  var cur = 0;
+  var visited = new Set();
+  var shownAch = new Set();
+
+  var ACH = {
+    'first-capture': '¡Primera captura!',
+    'vector-hunter': 'Cazador de vectores',
+    'battle-won': 'Combate ganado: pgvector',
+    'shield-master': 'Sesión protegida',
+    'ai-master': 'Maestro de la IA',
+    'start-hunt': '¡Empieza la caza!'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ═══════════ Toast de logros ═══════════ */
+  var toastQ = [];
+  var toastBusy = false;
+  function pushToast(id) {
+    var name = ACH[id];
+    if (!name || shownAch.has(id)) return;
+    shownAch.add(id);
+    toastQ.push(name);
+    pumpToast();
+  }
+  function pumpToast() {
+    if (toastBusy || toastQ.length === 0) return;
+    toastBusy = true;
+    $('toast-name').textContent = toastQ.shift();
+    $('toast').classList.add('show');
+    setTimeout(function () {
+      $('toast').classList.remove('show');
+      setTimeout(function () { toastBusy = false; pumpToast(); }, 350);
+    }, 2600);
+  }
+
+  /* ═══════════ Timer ═══════════ */
+  var t0 = null;
+  setInterval(function () {
+    if (t0 === null) return;
+    var s = Math.floor((Date.now() - t0) / 1000);
+    var mm = String(Math.floor(s / 60)).padStart(2, '0');
+    var ss = String(s % 60).padStart(2, '0');
+    $('timer').textContent = mm + ':' + ss;
+  }, 1000);
+  function touchTimer() { if (t0 === null) t0 = Date.now(); }
+
+  /* ═══════════ HUD ═══════════ */
+  var dexBalls = $('dex-balls');
+  entrySlides.forEach(function () {
+    var slot = document.createElement('span');
+    slot.className = 'ball-slot';
+    dexBalls.appendChild(slot);
+  });
+
+  function fmt2(n) { return String(n).padStart(2, '0'); }
+
+  function updateHud() {
+    var captured = entrySlides.filter(function (s) { return visited.has(s.id); }).length;
+    Array.prototype.forEach.call(dexBalls.children, function (slot, i) {
+      slot.classList.toggle('captured', visited.has(entrySlides[i].id));
+      slot.innerHTML = sprite('ball', 16);
+    });
+    $('dex-count').textContent = captured + '/' + entrySlides.length;
+    var progress = Math.round(cur / Math.max(1, slides.length - 1) * 100);
+    $('progress-fill').style.width = progress + '%';
+    $('progress').setAttribute('aria-valuenow', progress);
+    $('page-cur').textContent = fmt2(cur + 1);
+    $('page-total').textContent = fmt2(slides.length);
+  }
+
+  /* ═══════════ Índice ═══════════ */
+  function buildIndex() {
+    var grid = $('ix-grid');
+    grid.innerHTML = '';
+    slides.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ix-entry' + (visited.has(s.id) ? ' visited' : '');
+      b.dataset.target = i;
+      var label = s.dataset.title || '';
+      var sub = s.dataset.annex ? '<span class="ix-rarity" style="color: var(--ink-400);">ANEXO ' + s.dataset.annex + '</span>' : '';
+      b.innerHTML = '<span class="ix-no">' + (s.dataset.annex ? 'A' + s.dataset.annex : (s.dataset.entry ? 'Nº' + s.dataset.entry : fmt2(i + 1))) + '</span>'
+        + '<span class="ix-ball">' + sprite('ball', 16) + '</span>'
+        + '<span>' + label + '</span>' + sub;
+      b.addEventListener('click', function () { toggleIndex(false); goTo(i); });
+      grid.appendChild(b);
+    });
+  }
+  function toggleIndex(force) {
+    var el = $('index-overlay');
+    var open = typeof force === 'boolean' ? force : !el.classList.contains('open');
+    if (open) buildIndex();
+    el.classList.toggle('open', open);
+  }
+
+  /* ═══════════ Navegación ═══════════ */
+  function goTo(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    touchTimer();
+    var prev = slides[cur];
+    if (prev && prev !== slides[i] && prev.dataset.widget && WIDGETS[prev.dataset.widget] && WIDGETS[prev.dataset.widget].onLeave) {
+      WIDGETS[prev.dataset.widget].onLeave();
+    }
+    if (prev) prev.classList.remove('active');
+    cur = i;
+    var s = slides[cur];
+    s.classList.add('active');
+    visited.add(s.id);
+    if (s.dataset.ach) pushToast(s.dataset.ach);
+    updateHud();
+    try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) { /* file:// sin permisos */ }
+    if (s.dataset.widget && WIDGETS[s.dataset.widget] && WIDGETS[s.dataset.widget].onEnter) {
+      WIDGETS[s.dataset.widget].onEnter();
+    }
+  }
+  function next() { goTo(cur + 1); }
+  function prev() { goTo(cur - 1); }
+
+  /* ═══════════ Escalado 16:9 ═══════════ */
+  function fit() {
+    var viewport = document.getElementById('letterbox');
+    var vw = viewport.clientWidth, vh = viewport.clientHeight;
+    var aspect = vw / vh;
+    // Base 16:9 (1920×1080). El escenario se adapta al viewport visible en
+    // ambas direcciones: si es más panorámico que 16:9 se ensancha (hasta
+    // 2560); si es más alto, crece en altura (hasta 1440) y el contenido se
+    // centra verticalmente. Con 16:9 exacto queda a pelo, sin letterbox.
+    var designW = 1920, designH = 1080;
+    if (aspect > 16 / 9) {
+      designW = Math.max(1920, Math.min(2560, Math.round(aspect * 1080)));
+    } else if (aspect < 16 / 9) {
+      designH = Math.max(1080, Math.min(1920, Math.round(1920 / aspect)));
+    }
+    var scale = Math.min(vw / designW, vh / designH);
+    var stage = document.getElementById('stage');
+    var scaledWidth = designW * scale;
+    var scaledHeight = designH * scale;
+    stage.style.width = designW + 'px';
+    stage.style.height = designH + 'px';
+    stage.style.left = ((vw - scaledWidth) / 2) + 'px';
+    stage.style.top = ((vh - scaledHeight) / 2) + 'px';
+    stage.style.setProperty('--scale', scale);
+  }
+  window.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(fit).observe(document.getElementById('letterbox'));
+  }
+  fit();
+
+  /* ═══════════ Teclado y gestos ═══════════ */
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('input,select,textarea')) {
+      if (e.key === 'Escape') { toggleIndex(false); }
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') { goTo(0); }
+    else if (e.key === 'End') { goTo(slides.length - 1); }
+    else if (e.key === 'i' || e.key === 'I') { toggleIndex(); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+    else if (e.key === 'v' || e.key === 'V') { document.getElementById('stage').classList.toggle('no-bhud'); }
+    else if (e.key === 't' || e.key === 'T') { t0 = Date.now(); }
+    else if (e.key === 'Escape') { toggleIndex(false); }
+  });
+
+  var swipeX = null, swipeY = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('input, button, .arch-node, .ix-entry, a, [role="slider"]')) { swipeX = null; return; }
+    swipeX = e.clientX; swipeY = e.clientY;
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (swipeX === null) return;
+    var dx = e.clientX - swipeX;
+    var dy = e.clientY - swipeY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) next(); else prev();
+    }
+    swipeX = null;
+  });
+
+  /* ═══════════ Widgets (se rellenan abajo) ═══════════ */
+  var WIDGETS = {};
+
+  /* ═══════════════════ WIDGET: Arquitectura interactiva ═══════════════════ */
+  var ARCH_DATA = {
+    frontend: {
+      icon: 'grid', title: 'Frontend · la cara visible',
+      desc: 'SPA en React 19 con Vite y Tailwind 4: Pokédex, capturas con cámara, ranking, amigos y perfil. El estado de sesión vive aquí y solo habla con la API: nunca con la base de datos ni con el servicio facial.',
+      ports: ['→ API · REST + JSON · :8080'],
+      chips: ['React 19', 'Vite', 'Tailwind 4', 'TypeScript']
+    },
+    api: {
+      icon: 'spark', title: 'API Spring Boot · el cerebro',
+      desc: '21 operaciones REST documentadas con OpenAPI 3.1. Valida el JWT, gestiona usuarios, catálogo, capturas, amistades y ranking, y delega el reconocimiento facial al microservicio por gRPC.',
+      ports: ['→ Facial · gRPC protobuf · :9090', '→ Postgres · JDBC + JPA', '→ Frontend · REST + JSON'],
+      chips: ['Java 25', 'Spring Boot 4', 'springdoc', 'JWT HS256']
+    },
+    facial: {
+      icon: 'user', title: 'Reconocimiento · los ojos',
+      desc: 'Python + InsightFace (buffalo_l): detecta caras con SCRFD y calcula embeddings ArcFace de 512-d normalizados. Compara por coseno contra las muestras del famoso y devuelve la similitud.',
+      ports: ['→ Postgres · psycopg2', '← API · double similarity'],
+      chips: ['InsightFace', 'SCRFD 640×640', 'ArcFace 512-d', 'gRPC']
+    },
+    db: {
+      icon: 'pin', title: 'Postgres + pgvector · la memoria',
+      desc: 'PostgreSQL gestionado (Supabase, SSL) con la extensión pgvector: usuarios, refresh tokens, catálogo y capturas conviven con face_embeddings VECTOR(512). Los vectores viven junto al resto de datos: sin motor extra.',
+      ports: ['← API · JDBC', '← Facial · psycopg2'],
+      chips: ['pgvector', 'VECTOR(512)', 'Supabase', 'SSL']
+    }
+  };
+  var ARCH_EDGES = { frontend: ['fe-api'], api: ['fe-api', 'api-py', 'api-db'], facial: ['api-py', 'py-db'], db: ['api-db', 'py-db'] };
+  var ARCH_ORDER = ['frontend', 'api', 'facial', 'db'];
+  var archTour = null;
+  var archI = 0;
+
+  function archSelect(node) {
+    var slide = $('s-arch');
+    var onEdges = ARCH_EDGES[node] || [];
+    slide.querySelectorAll('.arch-node').forEach(function (b) {
+      b.classList.toggle('sel', b.dataset.node === node);
+    });
+    slide.querySelectorAll('[data-edge]').forEach(function (el) {
+      el.classList.toggle('on', onEdges.indexOf(el.dataset.edge) !== -1);
+    });
+    var d = ARCH_DATA[node];
+    $('ad-icon').innerHTML = sprite(d.icon, 26);
+    $('ad-icon').style.color = 'var(--poke-500)';
+    $('ad-title').textContent = d.title;
+    $('ad-desc').textContent = d.desc;
+    $('ad-ports').innerHTML = d.ports.map(function (p) {
+      return '<p class="ad-port"><span class="port-dot"></span>' + p + '</p>';
+    }).join('');
+    $('ad-chips').innerHTML = d.chips.map(function (c) { return '<span class="chip">' + c + '</span>'; }).join('');
+  }
+
+  function archTourToggle() {
+    var btn = $('arch-tour');
+    if (archTour === null) {
+      archTour = setInterval(function () {
+        archI = (archI + 1) % ARCH_ORDER.length;
+        archSelect(ARCH_ORDER[archI]);
+      }, 10000);
+      btn.setAttribute('aria-pressed', 'true');
+      btn.innerHTML = sprite('flame', 14) + ' Recorrido: ON';
+    } else {
+      clearInterval(archTour);
+      archTour = null;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = sprite('flame', 14) + ' Recorrido automático';
+    }
+  }
+
+  WIDGETS.arch = {
+    onEnter: function () { archSelect(ARCH_ORDER[archI]); if (archTour === null) archTourToggle(); },
+    onLeave: function () { if (archTour !== null) archTourToggle(); }
+  };
+
+  /* ═══════════════════ WIDGET: Pipeline facial ═══════════════════ */
+  var PIPE_TXT = [
+    'La foto llega al servicio facial por gRPC: bytes puros, sin tocar disco. Límites duros: 10 MiB, 4096² px, 16 Mpx.',
+    'SCRFD barre la imagen a 640×640 sobre CPU y localiza cada rostro. Cero caras → 412 FAILED_PRECONDITION: sin cara no hay captura.',
+    'ArcFace resume el rostro en 512 números normalizados (|v| = 1). La identidad de una cara pasa a ser un punto del espacio.',
+    'Similitud coseno contra las muestras del famoso: cos(A,B) = A·B / (|A|·|B|). Cada comparación devuelve un valor entre −1 y 1.',
+    'Veredicto: 0,87 ≥ 0,70 → captura válida. Y como 0,87 ≥ 0,85, la foto se guarda como nueva muestra: la Pokédex aprende de cada caza.'
+  ];
+  var pipeStage = 0;
+  var pipeTimer = null;
+  var vectBuilt = false;
+
+  function pipeSet(k, user) {
+    pipeStage = k;
+    var slide = $('s-pipe');
+    slide.querySelectorAll('.pipe-stage-chip').forEach(function (c) {
+      c.setAttribute('aria-pressed', String(Number(c.dataset.stage) === k));
+    });
+    slide.querySelectorAll('.scene').forEach(function (sc) {
+      sc.classList.toggle('on', Number(sc.dataset.scene) === k);
+    });
+    $('pd-num').textContent = (k + 1) + '/5';
+    $('pd-text').innerHTML = PIPE_TXT[k];
+    if (user && pipeTimer !== null) { clearInterval(pipeTimer); pipeTimer = null; }
+  }
+
+  function pipeStart() {
+    if (pipeTimer !== null) clearInterval(pipeTimer);
+    pipeTimer = setInterval(function () { pipeSet((pipeStage + 1) % 5, false); }, 3400);
+  }
+
+  function buildVect() {
+    if (vectBuilt) return;
+    vectBuilt = true;
+    var host = $('vect-bars');
+    var hs = [0.35, 0.62, 0.85, 0.5, 0.7, 0.95, 0.4, 0.66, 0.8, 0.55, 0.9, 0.45, 0.74, 0.6, 0.5, 0.86];
+    hs.forEach(function (h, i) {
+      var b = document.createElement('span');
+      b.className = 'vbar';
+      b.style.height = Math.round(h * 180) + 'px';
+      b.style.animationDelay = (140 + i * 45) + 'ms';
+      host.appendChild(b);
+    });
+  }
+
+  WIDGETS.pipe = {
+    onEnter: function () { buildVect(); pipeSet(0, false); pipeStart(); },
+    onLeave: function () { if (pipeTimer !== null) { clearInterval(pipeTimer); pipeTimer = null; } }
+  };
+
+  /* ═══════════════════ WIDGET: Combate de búsqueda ═══════════════════ */
+  var nfES = new Intl.NumberFormat('es-ES');
+  var bannerTimer = null;
+
+  function fmtMs(ms) {
+    if (ms < 1) return '≈ ' + ms.toFixed(1).replace('.', ',') + ' ms';
+    if (ms < 1000) return '≈ ' + Math.round(ms) + ' ms';
+    if (ms < 60000) return '≈ ' + (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+    return '≈ ' + Math.round(ms / 60000) + ' min';
+  }
+  function fmtBig(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(0).replace('.', ',') + ' M';
+    return nfES.format(Math.round(n));
+  }
+  function hpFrac(ms) {
+    return Math.min(1, Math.max(0.02, 1 - (Math.log10(ms) + 1) / 6));
+  }
+
+  function battleUpdate() {
+    var x = parseFloat($('battle-range').value);
+    var n = Math.pow(10, x);
+    var bruteMs = n * 0.001;          // 1 µs por vector
+    var annMs = 0.3 + (x - 2) * 1.0;  // curva ANN futura, ilustrativa y no medida
+    var hb = hpFrac(bruteMs), ha = hpFrac(annMs);
+    var ratio = bruteMs / annMs;
+
+    var fb = $('hp-brute'), fa = $('hp-ann');
+    fb.style.width = (hb * 100).toFixed(0) + '%';
+    fa.style.width = (ha * 100).toFixed(0) + '%';
+    fb.className = 'hp-fill' + (hb <= 0.25 ? ' crit' : hb <= 0.55 ? ' warn' : '');
+    fa.className = 'hp-fill' + (ha <= 0.25 ? ' crit' : ha <= 0.55 ? ' warn' : '');
+    $('hp-brute-num').textContent = Math.round(hb * 100) + '%';
+    $('hp-ann-num').textContent = Math.round(ha * 100) + '%';
+    $('ms-brute').textContent = fmtMs(bruteMs);
+    $('ms-ann').textContent = fmtMs(annMs);
+    $('battle-n').textContent = fmtBig(n) + (n >= 1e6 ? ' caras' : ' vectores');
+    $('battle-ratio').textContent = '×' + nfES.format(Math.round(ratio));
+
+    $('st-brute').textContent = n < 1e4
+      ? 'Descansada: pocos vectores y los compara todos.'
+      : (n < 1e6 ? 'Empieza a sudar: recorre TODA la colección por cada foto.' : '¡Confusa! Millones de cosenos por captura.');
+    $('st-ann').textContent = n < 1e6
+      ? 'Simulación futura: ANN explora parte del índice.'
+      : 'Estimación futura: ANN evita recorrer toda la colección.';
+
+    var bruteCard = document.querySelector('.fighter.bf-brute');
+    bruteCard.classList.toggle('blink', hb <= 0.25);
+
+    if (ratio >= 100 && bannerTimer === null) {
+      $('super-banner').classList.add('show');
+      bannerTimer = setTimeout(function () {
+        $('super-banner').classList.remove('show');
+        bannerTimer = null;
+      }, 2200);
+    }
+  }
+
+  WIDGETS.battle = {
+    onEnter: function () { battleUpdate(); },
+    onLeave: function () { if (bannerTimer !== null) { clearTimeout(bannerTimer); bannerTimer = null; $('super-banner').classList.remove('show'); } }
+  };
+
+  /* ═══════════════════ Init ═══════════════════ */
+  renderIcons(document);
+
+  document.querySelectorAll('#s-arch .arch-node').forEach(function (b) {
+    b.addEventListener('click', function () {
+      archI = ARCH_ORDER.indexOf(b.dataset.node);
+      if (archTour !== null) archTourToggle();
+      archSelect(b.dataset.node);
+    });
+  });
+  $('arch-tour').addEventListener('click', archTourToggle);
+
+  document.querySelectorAll('#s-pipe .pipe-stage-chip').forEach(function (c) {
+    c.addEventListener('click', function () { pipeSet(Number(c.dataset.stage), true); });
+  });
+  $('pipe-replay').addEventListener('click', function () { pipeSet(0, false); pipeStart(); });
+
+  $('render-reveal').addEventListener('click', function () {
+    var button = $('render-reveal');
+    var details = $('render-limit');
+    var expanded = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!expanded));
+    details.hidden = expanded;
+    button.textContent = expanded ? 'Revelar por qué no cabía' : 'Ocultar explicación';
+  });
+
+  var initial = parseInt((location.hash || '').replace('#', ''), 10);
+  goTo(isNaN(initial) ? 0 : initial - 1);
+
+  // Deep links en vivo: cambiar el #hash salta a esa diapositiva sin recargar.
+  window.addEventListener('hashchange', function () {
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    if (!isNaN(n)) goTo(n - 1);
+  });
+})();
+</script>
+</body>
+</html>
