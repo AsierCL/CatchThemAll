@@ -28,7 +28,5 @@ FacialRecognition/image.jpg
 deploy/Caddyfile.local
 
 
-presentacion/
-
 # Notas locales de trabajo (no se versionan)
 TODO.md

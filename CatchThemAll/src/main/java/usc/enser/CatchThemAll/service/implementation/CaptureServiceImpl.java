@@ -108,12 +108,12 @@ public class CaptureServiceImpl implements ICaptureService {
 
                     // Se le pasa el nombre canónico del famoso (el de la BD)
                     // para que espacios extra en el parte `name` no anulen el
-                    // puntaje. Para una repetición la respuesta sale del objeto
-                    // sin guardar: `toHistoryResponse` calcula `captured`
-                    // contra la BD y ya sale `true`.
-                    scoreService.finishFuture(famous.getName(), similarity, userId, capture);
+                    // puntaje. `finishFuture` devuelve si fue la primera
+                    // captura; la respuesta usa ese dato sin volver a consultar
+                    // la base.
+                    boolean firstCapture = scoreService.finishFuture(famous.getName(), similarity, userId, capture);
 
-                    result.complete(toHistoryResponse(capture));
+                    result.complete(toHistoryResponse(capture, !firstCapture));
 
                 } catch (Exception e) {
                     result.completeExceptionally(e);
@@ -169,7 +169,7 @@ public class CaptureServiceImpl implements ICaptureService {
     public List<CaptureResponse> findMine(UUID userId) {
         User user = getUserOrThrow(userId);
         return captureRepository.findAllByUserOrderByTimestampDesc(user).stream()
-                .map(this::toHistoryResponse)
+                .map(capture -> toHistoryResponse(capture, false))
                 .toList();
     }
 
@@ -179,7 +179,7 @@ public class CaptureServiceImpl implements ICaptureService {
         User user = getUserOrThrow(userId);
         Captures capture = captureRepository.findByCaptureIdAndUser(captureId, user)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "capture not found"));
-        return toHistoryResponse(capture);
+        return toHistoryResponse(capture, false);
     }
 
     private CompletableFuture<CaptureResponse> recognitionFallback(UUID userId, MultipartFile image,
@@ -237,17 +237,18 @@ public class CaptureServiceImpl implements ICaptureService {
         return capture;
     }
 
-    private CaptureResponse toHistoryResponse(Captures capture) {
+    /**
+     * `captured` solo es `true` en la respuesta de una repeticion de `identify`;
+     * las capturas persistidas son unicas por usuario y famoso.
+     */
+    private CaptureResponse toHistoryResponse(Captures capture, boolean captured) {
         Double similarity = capture.getSimilarity();
-        boolean repeated = capture.getTimestamp() != null &&
-                captureRepository.existsByFamousAndUserAndTimestampBefore(
-                        capture.getFamous(), capture.getUser(), capture.getTimestamp());
         return new CaptureResponse(
                 capture.getCaptureId(),
                 capture.getFamous().getFamousId(),
                 capture.getFamous().getName(),
                 similarity == null ? 0.0 : similarity,
-                repeated,
+                captured,
                 capture.getTimestamp());
     }
 

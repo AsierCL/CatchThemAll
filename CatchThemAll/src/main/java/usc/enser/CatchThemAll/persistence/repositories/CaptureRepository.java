@@ -3,7 +3,6 @@ package usc.enser.CatchThemAll.persistence.repositories;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.sql.Timestamp;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -39,7 +38,5 @@ public interface CaptureRepository extends JpaRepository<Captures, UUID>{
     Optional<Captures> findByCaptureIdAndUser(UUID captureId, User user);
 
     boolean existsByFamousAndUser(Famous famous, User user);
-
-    boolean existsByFamousAndUserAndTimestampBefore(Famous famous, User user, Timestamp timestamp);
 
 }

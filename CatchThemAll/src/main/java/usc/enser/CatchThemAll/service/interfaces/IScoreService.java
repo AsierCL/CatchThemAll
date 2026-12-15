@@ -6,6 +6,10 @@ import java.util.UUID;
 
 public interface IScoreService {
 
-    void finishFuture(String name, double similarity, UUID id, Captures capture);
+    /**
+     * Persiste y puntua la captura si es la primera de ese usuario y famoso.
+     * Devuelve si fue asi; una repeticion no guarda nada.
+     */
+    boolean finishFuture(String name, double similarity, UUID id, Captures capture);
 
 }

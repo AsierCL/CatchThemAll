@@ -74,9 +74,6 @@ public class AuthServiceImpl implements IAuthService {
         User user = userRepository.findByName(authentication.getName())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "invalid credentials"));
 
-        refreshTokenRepository.deleteByUser_UserId(user.getUserId());
-        refreshTokenRepository.flush();
-
         RefreshTokenResult result = refreshTokenService.create(user.getUserId());
         String refreshToken = result.rawToken();
         return generateToken(user, refreshToken);

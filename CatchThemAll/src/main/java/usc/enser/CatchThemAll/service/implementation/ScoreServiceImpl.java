@@ -29,15 +29,15 @@ public class ScoreServiceImpl implements IScoreService {
     // pageable o filtros de famous). Sin `allEntries` no se invalida nada.
     @Transactional
     @CacheEvict(cacheNames = {"ranking", "famous", "captures"}, allEntries = true)
-    public void finishFuture(String name, double similarity, UUID id, Captures capture) {
+    public boolean finishFuture(String name, double similarity, UUID id, Captures capture) {
         // Una Pokédex guarda una entrada por famoso: la primera captura persiste
         // y puntúa; repetir la identificación no infla el historial ni farma.
-        boolean firstCapture = !captureRepository.existsByFamousAndUser(capture.getFamous(), capture.getUser());
-        if (!firstCapture) {
-            return;
+        if (captureRepository.existsByFamousAndUser(capture.getFamous(), capture.getUser())) {
+            return false;
         }
         captureRepository.save(capture);
         updateScore(name, similarity, id);
+        return true;
     }
 
     private void updateScore(String name, double similarity, UUID id) {

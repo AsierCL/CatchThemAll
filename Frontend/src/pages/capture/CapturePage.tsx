@@ -207,7 +207,8 @@ export function CapturePage() {
           setCameraError('No pudimos generar la foto. Probá otra vez.')
           return
         }
-        applyImage(blob, 'captura-camara.jpg')
+        const file = new File([blob], 'captura-camara.jpg', { type: 'image/jpeg' })
+        applyImage(file, file.name)
         toast.success('Foto capturada', 'Revisá el encuadre y confirmá la captura.')
       },
       'image/jpeg',
@@ -268,7 +269,7 @@ export function CapturePage() {
       // El puntaje del navbar se recalcula con el perfil; si falla, no rompe el resultado.
       await refreshUser().catch(() => undefined)
     } catch (error) {
-      const appError = toAppError(error)
+      const appError = captureErrorCopy(toAppError(error))
       setSubmitError(appError)
       toast.error(appError.title, appError.message)
     } finally {
@@ -573,6 +574,47 @@ export function CapturePage() {
   )
 }
 
+/**
+ * El backend usa 404 y 400 tambien para resultados del reconocimiento (el
+ * rostro no coincide, el famoso no tiene muestras, la foto no se pudo leer).
+ * En captura se traducen a mensajes propios en vez del copy generico por codigo.
+ */
+function captureErrorCopy(error: AppError): AppError {
+  const detail = error.details.join(' ').toLowerCase()
+
+  if (error.status === 404) {
+    if (detail.includes('embeddings')) {
+      return {
+        ...error,
+        title: 'Famoso sin fotos de referencia',
+        message: 'Ese famoso todavía no tiene muestras cargadas, así que no se puede capturar.',
+      }
+    }
+    if (detail.includes('coincidencia')) {
+      return {
+        ...error,
+        title: 'Sin coincidencia',
+        message: 'El rostro de la foto no coincide con ese famoso. Probá con otra foto o elegí otro famoso.',
+      }
+    }
+    return {
+      ...error,
+      title: 'No se pudo capturar',
+      message: 'No encontramos ese famoso en el catálogo. Elegilo de nuevo o probá con otro.',
+    }
+  }
+
+  if (error.status === 400) {
+    return {
+      ...error,
+      title: 'Foto no válida',
+      message: 'No pudimos leer la foto como imagen. Probá con otro archivo (JPG, PNG o WEBP).',
+    }
+  }
+
+  return error
+}
+
 function CaptureResult({ result, onAgain }: { result: CaptureResponse; onAgain: () => void }) {
   const tier = similarityTier(result.similarity)
 
@@ -595,7 +637,7 @@ function CaptureResult({ result, onAgain }: { result: CaptureResponse; onAgain: 
 
         <p className="text-sm leading-relaxed text-ink-500">
           {result.captured
-            ? 'Ya tenías esta captura antes de esta petición. Podés volver a intentarlo con otra foto para mejorar la similitud.'
+            ? 'Ya tenías esta captura antes de esta petición; no se volvió a registrar ni a sumar puntaje.'
             : 'El famoso quedó registrado en tu Pokédex y sumaste puntaje para el ranking.'}
         </p>
 

@@ -201,8 +201,9 @@ cargan con `POST /captures/create` (ver "Fotos privadas de famosos").
 - La URL publica de la API se configura como **variable del repositorio** `VITE_API_BASE_URL`
   (Settings → Secrets and variables → Actions → Variables), con `https://<tu-dominio>`. El workflow
   la inyecta en el build; el dominio no vive en el codigo.
-- En el build `base` es `/CatchThemAll/` y el router usa ese mismo basename; en desarrollo sigue en
-  `/`.
+- El build local queda en `/` (`npm run build && npm run preview` funciona en `localhost:4173`); el
+  workflow define `VITE_BASE_PATH=/CatchThemAll/` para publicarlo en el project page y el router usa
+  ese mismo basename (`import.meta.env.BASE_URL`).
 
 ### Cargar el seed a mano
 

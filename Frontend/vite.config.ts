@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 // En desarrollo Vite hace de proxy y reescribe /api -> / (mismo origen). En el
 // build para GitHub Pages el frontend vive en /CatchThemAll/ y llama a la API de
 // Render por VITE_API_BASE_URL (CORS habilitado en SecurityConfig).
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const target = env.VITE_API_PROXY_TARGET || 'http://localhost:8080'
   const proxy = {
@@ -17,9 +17,9 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    // En dev se sirve en la raiz (localhost:5173); el build va al project page
-    // de GitHub Pages: https://asiercl.github.io/CatchThemAll/
-    base: command === 'build' ? '/CatchThemAll/' : '/',
+    // En local (dev, preview y build) se sirve en la raiz. GitHub Pages lo
+    // publica bajo /CatchThemAll/ con VITE_BASE_PATH=/CatchThemAll/.
+    base: env.VITE_BASE_PATH || '/',
     plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
