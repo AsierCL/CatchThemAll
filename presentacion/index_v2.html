@@ -649,6 +649,25 @@ input[type="range"].pxrange::-moz-range-thumb {
 .deploy-route-note strong { color: var(--ink-900); }
 
 .wifi-wish { padding: 18px 26px; border: 2px solid var(--poke-500); background: var(--poke-100); box-shadow: var(--shadow-pixel); color: var(--poke-700); font-family: var(--font-pixel); font-size: 25px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.demo-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(440px, .85fr); align-items: center; gap: 58px; inline-size: 100%; }
+.demo-copy { min-inline-size: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+.demo-title { display: flex; align-items: center; gap: 24px; }
+.demo-title .mega-title { font-size: 76px; }
+.demo-copy .slide-sub { max-width: 38ch; }
+.demo-login { inline-size: min(100%, 720px); padding: 16px 20px; background: var(--paper-100); border: 2px solid var(--paper-300); box-shadow: var(--shadow-pixel-sm); }
+.demo-login h2 { margin-bottom: 12px; font-family: var(--font-pixel); font-size: 15px; text-transform: uppercase; }
+.demo-login-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.demo-login-data div { min-inline-size: 0; display: flex; flex-direction: column; gap: 4px; }
+.demo-login-data dt { font-family: var(--font-pixel); font-size: 11px; color: var(--ink-500); text-transform: uppercase; letter-spacing: 0.06em; }
+.demo-login-data dd { overflow-wrap: anywhere; font-family: var(--font-pixel); font-size: 18px; color: var(--ink-900); }
+.demo-login-note { margin-top: 10px; font-size: 14px; color: var(--ink-600); }
+.demo-qr-figure { min-inline-size: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.demo-qr-frame { position: relative; inline-size: min(100%, 540px); aspect-ratio: 1; padding: 24px; background: var(--paper-0); border: 3px solid var(--ink-900); box-shadow: var(--shadow-pixel-lg); }
+.demo-qr-svg { display: block; inline-size: 100%; block-size: 100%; }
+.demo-qr-mark { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; translate: -50% -50%; inline-size: 86px; aspect-ratio: 1; display: grid; place-items: center; background: var(--paper-0); border: 3px solid var(--ink-900); box-shadow: var(--shadow-pixel-sm); }
+.demo-qr-caption { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.demo-qr-caption .label-pixel { color: var(--ink-600); }
+.demo-qr-caption a { color: var(--poke-700); font-family: var(--font-pixel); font-size: 15px; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .design-skill-catalog { margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--paper-200); }
 .design-skill-catalog > h3 { font-family: var(--font-pixel); font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; }
 .design-skill-columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, .85fr); gap: 22px; margin-top: 12px; }
@@ -909,21 +928,86 @@ input[type="range"].pxrange::-moz-range-thumb {
       <!-- ═══════════ 04 · DEMO EN VIVO ═══════════ -->
       <section class="slide" id="s-demo" data-title="Demo en vivo" data-entry="003"
        >
-        <div class="cover">
-          <div data-anim style="--d: 100ms; display: flex; align-items: center; gap: 30px;">
-            <span data-icon="camera" data-size="90" style="color: var(--poke-500);"></span>
-            <h1 class="mega-title" style="font-size: 84px;">Demo en vivo</h1>
+        <div class="demo-layout">
+          <div class="demo-copy">
+            <div class="demo-title" data-anim style="--d: 100ms;">
+              <span data-icon="camera" data-size="72" style="color: var(--poke-500);"></span>
+              <h1 class="mega-title">Demo en vivo</h1>
+            </div>
+            <p class="slide-sub" data-anim style="--d: 180ms;">
+              Escanea el código para abrir CatchThemAll desde tu móvil.
+            </p>
+            <div class="chips-row" style="gap: 12px; --d: 250ms;" data-anim>
+              <span class="chip">1 · Registro y login</span>
+              <span class="chip">2 · Pokédex + filtros</span>
+              <span class="chip chip-poke">3 · Captura con cámara</span>
+              <span class="chip">4 · Mi colección</span>
+              <span class="chip">5 · Ranking y amigos</span>
+            </div>
+            <div class="demo-login" data-anim style="--d: 340ms;">
+              <h2>Cuenta compartida para la demo</h2>
+              <dl class="demo-login-data">
+                <div><dt>Usuario</dt><dd>enser</dd></div>
+                <div><dt>Contraseña</dt><dd>enserdemo</dd></div>
+              </dl>
+              <p class="demo-login-note">Todos entran en la misma cuenta y comparten la colección.</p>
+            </div>
+            <p class="wifi-wish" data-anim style="--d: 440ms;">
+              Que la WiFi nos acompañe
+            </p>
           </div>
-          <div class="chips-row" style="gap: 12px; --d: 250ms;" data-anim>
-            <span class="chip">1 · Registro y login</span>
-            <span class="chip">2 · Pokédex + filtros</span>
-            <span class="chip chip-poke">3 · Captura con cámara</span>
-            <span class="chip">4 · Mi colección</span>
-            <span class="chip">5 · Ranking y amigos</span>
-          </div>
-          <p class="wifi-wish" data-anim style="--d: 380ms;">
-            Que la WiFi nos acompañe
-          </p>
+          <figure class="demo-qr-figure" data-anim style="--d: 220ms;">
+            <div class="demo-qr-frame">
+              <svg class="demo-qr-svg" viewBox="0 0 49 49" role="img" aria-labelledby="demo-qr-title" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <title id="demo-qr-title">Código QR para abrir CatchThemAll</title>
+                <rect width="49" height="49" fill="#ffffff" />
+                <path fill="#1d1a16" d="
+M6 6h7v1h-7z M14 6h2v1h-2z M17 6h1v1h-1z M19 6h1v1h-1z M21 6h1v1h-1z M23 6h1v1h-1z M25 6h1v1h-1z M27 6h2v1h-2z M30 6h1v1h-1z M33 6h1v1h-1z M36 6h7v1h-7z
+M6 7h1v1h-1z M12 7h1v1h-1z M15 7h1v1h-1z M22 7h8v1h-8z M31 7h4v1h-4z M36 7h1v1h-1z M42 7h1v1h-1z
+M6 8h1v1h-1z M8 8h3v1h-3z M12 8h1v1h-1z M15 8h1v1h-1z M17 8h1v1h-1z M19 8h1v1h-1z M22 8h1v1h-1z M24 8h1v1h-1z M27 8h1v1h-1z M32 8h1v1h-1z M34 8h1v1h-1z M36 8h1v1h-1z M38 8h3v1h-3z M42 8h1v1h-1z
+M6 9h1v1h-1z M8 9h3v1h-3z M12 9h1v1h-1z M14 9h3v1h-3z M19 9h1v1h-1z M23 9h2v1h-2z M26 9h1v1h-1z M32 9h1v1h-1z M36 9h1v1h-1z M38 9h3v1h-3z M42 9h1v1h-1z
+M6 10h1v1h-1z M8 10h3v1h-3z M12 10h1v1h-1z M16 10h1v1h-1z M21 10h1v1h-1z M26 10h1v1h-1z M28 10h3v1h-3z M32 10h3v1h-3z M36 10h1v1h-1z M38 10h3v1h-3z M42 10h1v1h-1z
+M6 11h1v1h-1z M12 11h1v1h-1z M16 11h1v1h-1z M19 11h1v1h-1z M21 11h2v1h-2z M25 11h2v1h-2z M28 11h1v1h-1z M31 11h1v1h-1z M33 11h2v1h-2z M36 11h1v1h-1z M42 11h1v1h-1z
+M6 12h7v1h-7z M14 12h1v1h-1z M16 12h1v1h-1z M18 12h1v1h-1z M20 12h1v1h-1z M22 12h1v1h-1z M24 12h1v1h-1z M26 12h1v1h-1z M28 12h1v1h-1z M30 12h1v1h-1z M32 12h1v1h-1z M34 12h1v1h-1z M36 12h7v1h-7z
+M17 13h1v1h-1z M20 13h1v1h-1z M23 13h3v1h-3z M27 13h6v1h-6z M34 13h1v1h-1z
+M8 14h1v1h-1z M10 14h3v1h-3z M14 14h2v1h-2z M18 14h2v1h-2z M22 14h3v1h-3z M26 14h2v1h-2z M29 14h2v1h-2z M32 14h4v1h-4z M39 14h1v1h-1z M42 14h1v1h-1z
+M9 15h1v1h-1z M13 15h1v1h-1z M16 15h4v1h-4z M24 15h2v1h-2z M28 15h1v1h-1z M32 15h5v1h-5z M41 15h2v1h-2z
+M12 16h2v1h-2z M16 16h5v1h-5z M22 16h3v1h-3z M27 16h1v1h-1z M29 16h1v1h-1z M31 16h1v1h-1z M33 16h2v1h-2z M36 16h1v1h-1z M38 16h3v1h-3z M42 16h1v1h-1z
+M7 17h4v1h-4z M13 17h1v1h-1z M15 17h1v1h-1z M19 17h1v1h-1z M22 17h3v1h-3z M26 17h1v1h-1z M28 17h5v1h-5z M34 17h2v1h-2z M38 17h1v1h-1z M41 17h2v1h-2z
+M6 18h1v1h-1z M9 18h1v1h-1z M11 18h4v1h-4z M16 18h3v1h-3z M20 18h1v1h-1z M23 18h1v1h-1z M28 18h4v1h-4z M33 18h1v1h-1z M35 18h2v1h-2z M42 18h1v1h-1z
+M7 19h1v1h-1z M11 19h1v1h-1z M14 19h2v1h-2z M17 19h2v1h-2z M20 19h2v1h-2z M23 19h1v1h-1z M25 19h1v1h-1z M27 19h2v1h-2z M30 19h2v1h-2z M34 19h1v1h-1z M36 19h2v1h-2z M39 19h4v1h-4z
+M6 20h3v1h-3z M10 20h6v1h-6z M19 20h2v1h-2z M23 20h1v1h-1z M25 20h3v1h-3z M29 20h2v1h-2z M35 20h1v1h-1z M37 20h1v1h-1z M40 20h3v1h-3z
+M6 21h1v1h-1z M8 21h1v1h-1z M15 21h1v1h-1z M17 21h2v1h-2z M22 21h1v1h-1z M24 21h1v1h-1z M26 21h3v1h-3z M31 21h1v1h-1z M33 21h1v1h-1z M35 21h1v1h-1z M38 21h1v1h-1z
+M6 22h7v1h-7z M15 22h1v1h-1z M17 22h4v1h-4z M22 22h1v1h-1z M24 22h8v1h-8z M34 22h1v1h-1z M36 22h1v1h-1z M39 22h1v1h-1z
+M10 23h2v1h-2z M13 23h1v1h-1z M18 23h2v1h-2z M21 23h4v1h-4z M26 23h1v1h-1z M29 23h1v1h-1z M31 23h1v1h-1z M34 23h3v1h-3z M41 23h2v1h-2z
+M7 24h1v1h-1z M9 24h1v1h-1z M12 24h1v1h-1z M14 24h1v1h-1z M16 24h5v1h-5z M22 24h1v1h-1z M25 24h1v1h-1z M27 24h1v1h-1z M31 24h2v1h-2z M35 24h1v1h-1z M37 24h1v1h-1z M39 24h4v1h-4z
+M6 25h1v1h-1z M8 25h1v1h-1z M10 25h1v1h-1z M13 25h1v1h-1z M18 25h3v1h-3z M24 25h1v1h-1z M27 25h2v1h-2z M31 25h2v1h-2z M34 25h1v1h-1z M36 25h2v1h-2z M42 25h1v1h-1z
+M10 26h3v1h-3z M14 26h2v1h-2z M18 26h1v1h-1z M22 26h1v1h-1z M25 26h1v1h-1z M27 26h5v1h-5z M34 26h4v1h-4z M39 26h1v1h-1z M41 26h2v1h-2z
+M8 27h2v1h-2z M11 27h1v1h-1z M13 27h1v1h-1z M19 27h2v1h-2z M22 27h5v1h-5z M28 27h1v1h-1z M35 27h1v1h-1z M40 27h3v1h-3z
+M6 28h2v1h-2z M9 28h1v1h-1z M12 28h1v1h-1z M16 28h1v1h-1z M21 28h1v1h-1z M23 28h1v1h-1z M26 28h1v1h-1z M29 28h3v1h-3z M34 28h2v1h-2z M38 28h1v1h-1z M41 28h2v1h-2z
+M9 29h1v1h-1z M11 29h1v1h-1z M15 29h5v1h-5z M24 29h1v1h-1z M26 29h2v1h-2z M30 29h1v1h-1z M35 29h1v1h-1z M41 29h1v1h-1z
+M8 30h2v1h-2z M11 30h4v1h-4z M21 30h1v1h-1z M23 30h3v1h-3z M28 30h3v1h-3z M33 30h2v1h-2z M36 30h1v1h-1z
+M7 31h1v1h-1z M9 31h1v1h-1z M14 31h2v1h-2z M18 31h1v1h-1z M22 31h1v1h-1z M25 31h1v1h-1z M27 31h1v1h-1z M29 31h3v1h-3z M33 31h1v1h-1z M35 31h2v1h-2z M40 31h3v1h-3z
+M6 32h1v1h-1z M8 32h1v1h-1z M12 32h3v1h-3z M16 32h1v1h-1z M18 32h3v1h-3z M23 32h4v1h-4z M28 32h3v1h-3z M32 32h1v1h-1z M36 32h7v1h-7z
+M7 33h1v1h-1z M9 33h2v1h-2z M14 33h2v1h-2z M17 33h1v1h-1z M19 33h1v1h-1z M21 33h2v1h-2z M24 33h4v1h-4z M30 33h3v1h-3z M34 33h1v1h-1z M36 33h2v1h-2z
+M6 34h2v1h-2z M11 34h2v1h-2z M14 34h2v1h-2z M17 34h1v1h-1z M19 34h1v1h-1z M21 34h1v1h-1z M24 34h1v1h-1z M26 34h6v1h-6z M33 34h6v1h-6z M40 34h3v1h-3z
+M14 35h2v1h-2z M17 35h1v1h-1z M20 35h1v1h-1z M22 35h1v1h-1z M25 35h3v1h-3z M30 35h1v1h-1z M32 35h3v1h-3z M38 35h1v1h-1z M41 35h2v1h-2z
+M6 36h7v1h-7z M16 36h1v1h-1z M18 36h1v1h-1z M20 36h2v1h-2z M26 36h1v1h-1z M30 36h1v1h-1z M32 36h3v1h-3z M36 36h1v1h-1z M38 36h1v1h-1z M40 36h3v1h-3z
+M6 37h1v1h-1z M12 37h1v1h-1z M14 37h4v1h-4z M20 37h1v1h-1z M25 37h3v1h-3z M29 37h3v1h-3z M34 37h1v1h-1z M38 37h1v1h-1z M42 37h1v1h-1z
+M6 38h1v1h-1z M8 38h3v1h-3z M12 38h1v1h-1z M14 38h4v1h-4z M19 38h3v1h-3z M24 38h1v1h-1z M26 38h1v1h-1z M28 38h1v1h-1z M31 38h1v1h-1z M34 38h6v1h-6z M42 38h1v1h-1z
+M6 39h1v1h-1z M8 39h3v1h-3z M12 39h1v1h-1z M15 39h3v1h-3z M19 39h2v1h-2z M23 39h1v1h-1z M29 39h1v1h-1z M32 39h1v1h-1z M34 39h2v1h-2z M37 39h3v1h-3z M41 39h2v1h-2z
+M6 40h1v1h-1z M8 40h3v1h-3z M12 40h1v1h-1z M14 40h1v1h-1z M16 40h1v1h-1z M18 40h4v1h-4z M23 40h5v1h-5z M32 40h1v1h-1z M34 40h2v1h-2z M37 40h2v1h-2z M42 40h1v1h-1z
+M6 41h1v1h-1z M12 41h1v1h-1z M16 41h2v1h-2z M19 41h1v1h-1z M22 41h2v1h-2z M25 41h1v1h-1z M28 41h2v1h-2z M31 41h1v1h-1z M33 41h2v1h-2z M36 41h1v1h-1z M41 41h1v1h-1z
+M6 42h7v1h-7z M15 42h1v1h-1z M20 42h2v1h-2z M23 42h1v1h-1z M25 42h2v1h-2z M28 42h1v1h-1z M33 42h2v1h-2z M41 42h2v1h-2z
+                " />
+              </svg>
+              <span class="demo-qr-mark" aria-hidden="true"><span data-icon="ball" data-size="50" style="color: var(--poke-500);"></span></span>
+            </div>
+            <figcaption class="demo-qr-caption">
+              <span class="label-pixel">Escanea para abrir la demo</span>
+              <a href="https://asiercl.github.io/CatchThemAll/" target="_blank" rel="noopener noreferrer">asiercl.github.io/CatchThemAll</a>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -1009,11 +1093,6 @@ input[type="range"].pxrange::-moz-range-thumb {
             <h3>Supabase</h3>
             <p>PostgreSQL y pgvector, accesible con conexión SSL.</p>
           </div>
-        </div>
-        <div style="margin-top: 34px; text-align: center;">
-          <button class="pbtn pbtn-primary" id="render-reveal" type="button" aria-expanded="false" aria-controls="render-limit">
-            Revelar por qué no cabía
-          </button>
         </div>
         <div id="render-limit" hidden>
           <div class="deploy-memory">
@@ -2051,8 +2130,20 @@ $ ./mvnw clean verify   <span class="tok-c"># perfil openapi: H2, sin servicios<
       WIDGETS[s.dataset.widget].onEnter();
     }
   }
-  function next() { goTo(cur + 1); }
-  function prev() { goTo(cur - 1); }
+  function next() {
+    if (slides[cur].id === 's-deploy-render' && $('render-limit').hidden) {
+      $('render-limit').hidden = false;
+      return;
+    }
+    goTo(cur + 1);
+  }
+  function prev() {
+    if (slides[cur].id === 's-deploy-render' && !$('render-limit').hidden) {
+      $('render-limit').hidden = true;
+      return;
+    }
+    goTo(cur - 1);
+  }
 
   /* ═══════════ Escalado 16:9 ═══════════ */
   function fit() {
@@ -2327,15 +2418,6 @@ $ ./mvnw clean verify   <span class="tok-c"># perfil openapi: H2, sin servicios<
     c.addEventListener('click', function () { pipeSet(Number(c.dataset.stage), true); });
   });
   $('pipe-replay').addEventListener('click', function () { pipeSet(0, false); pipeStart(); });
-
-  $('render-reveal').addEventListener('click', function () {
-    var button = $('render-reveal');
-    var details = $('render-limit');
-    var expanded = button.getAttribute('aria-expanded') === 'true';
-    button.setAttribute('aria-expanded', String(!expanded));
-    details.hidden = expanded;
-    button.textContent = expanded ? 'Revelar por qué no cabía' : 'Ocultar explicación';
-  });
 
   var initial = parseInt((location.hash || '').replace('#', ''), 10);
   goTo(isNaN(initial) ? 0 : initial - 1);
